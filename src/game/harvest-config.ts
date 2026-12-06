@@ -14,9 +14,9 @@ export const BASKET: Record<Team, BasketSpec> = {
 
 /** relay legs: each runner harvests one ingredient for 10 seconds */
 export const LEGS = [
+  { sym: 'mango', name: 'マンゴー', place: 'インド' },
+  { sym: 'pista', name: 'ピスタチオ', place: 'イタリア' },
   { sym: 'cacao', name: 'カカオ', place: 'カカオ農園' },
-  { sym: 'wheat', name: '小麦', place: '小麦畑' },
-  { sym: 'milk', name: 'ミルク', place: '牧場' },
 ] as const;
 
 export const HARVEST = {
@@ -31,7 +31,7 @@ export const HARVEST = {
   fallAccel: 6,
   badRate: 0.22,
   stunSec: 0.7,
-  basketBottom: 14,
+  basketBottom: 12,
   basketH: 46,
   perItem: 10,
   comboEvery: 5,

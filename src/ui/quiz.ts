@@ -1,5 +1,5 @@
 import type { Team } from '../state';
-import { QUESTIONS, QUIZ, type Question } from '../game/quiz-data';
+import { FLAG_NAMES, KIND_LABEL, QUESTIONS, QUIZ, type QTag, type Question } from '../game/quiz-data';
 import { EVENTS, type PlayResult } from '../games';
 import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
 import { sfx } from '../sound';
@@ -56,11 +56,38 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
+/** Picks a varied set: at least one product, flag and ○× question, then random others. */
 function pick(): Asked[] {
-  return shuffle(QUESTIONS).slice(0, QUIZ.perPlay).map((q) => {
+  const pool = shuffle(QUESTIONS);
+  const chosen: Question[] = [];
+  for (const tag of ['product', 'flag', 'ox'] as QTag[]) {
+    const q = pool.find((x) => x.tag === tag && !chosen.includes(x));
+    if (q) chosen.push(q);
+  }
+  for (const q of pool) {
+    if (chosen.length >= QUIZ.perPlay) break;
+    if (chosen.includes(q)) continue;
+    // keep the mix: at most 2 of one kind
+    if (chosen.filter((c) => c.kind === q.kind).length >= 2) continue;
+    chosen.push(q);
+  }
+  for (const q of pool) if (chosen.length < QUIZ.perPlay && !chosen.includes(q)) chosen.push(q);
+  return shuffle(chosen).map((q) => {
+    if (q.kind === 'ox') return { q, choices: ['o', 'x'], answer: q.choices[0] === 'o' ? 0 : 1 };
     const choices = shuffle(q.choices.slice());
     return { q, choices, answer: choices.indexOf(q.choices[0]) };
   });
+}
+
+function choiceHtml(a: Asked, c: string, i: number): string {
+  const n = `<span class="ck">${i + 1}</span>`;
+  if (a.q.kind === 'ox') {
+    return `<button class="choice" data-i="${i}" data-v="${c}" type="button" aria-label="${c === 'o' ? 'まる' : 'ばつ'}">${c === 'o' ? '○' : '×'}<small>${c === 'o' ? 'まる' : 'ばつ'}</small></button>`;
+  }
+  if (a.q.kind === 'flag') {
+    return `<button class="choice" data-i="${i}" type="button" aria-label="国旗 ${i + 1}">${n}<svg viewBox="0 0 60 40" aria-hidden="true"><use href="#f-${c}"/></svg><span class="fname"></span></button>`;
+  }
+  return `<button class="choice" data-i="${i}" type="button">${n}${c}</button>`;
 }
 
 function score(r: Run): number {
@@ -82,6 +109,7 @@ function wrongLeft(r: Run): number {
 
 function renderHint(r: Run): void {
   const b = $<HTMLButtonElement>('qHint');
+  b.classList.toggle('info', r.team !== 'kino');
   if (r.team === 'kino') {
     const usable = !r.locked && wrongLeft(r) >= 2;
     b.style.display = '';
@@ -102,13 +130,12 @@ function ask(r: Run): void {
   const a = r.list[r.i];
   r.locked = false;
   $('qNum').textContent = `${r.i + 1}/${r.list.length}`;
-  $('qNo').textContent = `Q${r.i + 1}`;
+  $('qNo').innerHTML = `Q${r.i + 1}<span class="qkind">${KIND_LABEL[a.q.kind]}</span>`;
   $('qText').textContent = a.q.q;
   $('qFb').textContent = '';
   $('qFb').className = 'qfb';
-  $('qChoices').innerHTML = a.choices
-    .map((c, i) => `<button class="choice" data-i="${i}" type="button"><span class="ck">${i + 1}</span>${c}</button>`)
-    .join('');
+  $('qChoices').className = `choices ${a.q.kind === 'ox' ? 'ox' : a.q.kind === 'flag' ? 'flags' : ''}`;
+  $('qChoices').innerHTML = a.choices.map((c, i) => choiceHtml(a, c, i)).join('');
   $('qChoices').querySelectorAll<HTMLButtonElement>('.choice').forEach((b) =>
     b.addEventListener('click', () => answer(Number(b.dataset.i))),
   );
@@ -129,6 +156,7 @@ function tick(): void {
   $('qTime').textContent = String(Math.ceil(left));
   $('qTime').classList.toggle('warn', left <= 3);
   $('qBar').style.width = `${(left / QUIZ.secPerQuestion) * 100}%`;
+  $('qBar').classList.toggle('warn', left <= 3);
   if (left <= 0) answer(-1);
 }
 
@@ -156,6 +184,9 @@ function answer(choice: number): void {
     b.disabled = true;
     if (i === a.answer) b.classList.add('right');
     else if (i === choice) b.classList.add('wrong');
+    // flags: reveal country names after answering
+    const name = b.querySelector('.fname');
+    if (name) name.textContent = FLAG_NAMES[a.choices[i]] ?? '';
   });
   const fb = $('qFb');
   fb.className = `qfb ${ok ? 'ok' : 'ng'}`;
@@ -227,6 +258,7 @@ export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
   $('qTime').classList.remove('warn');
   $('qBar').style.width = '100%';
   $('qNo').textContent = 'Q1';
+  $('qChoices').className = 'choices';
   $('qText').textContent = '';
   $('qChoices').innerHTML = '';
   $('qFb').textContent = '';

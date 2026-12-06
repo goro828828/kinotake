@@ -33,7 +33,7 @@ export const GAME = {
   /** top position of the moving piece, px */
   moverTop: 14,
   /** distance from field bottom to the ground surface, px (18 offset + 10 ground) */
-  groundSurface: 28,
+  groundSurface: 30,
 };
 
 // CLAUDE.md §5

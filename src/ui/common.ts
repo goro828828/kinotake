@@ -33,8 +33,8 @@ export function toast(msg: string): void {
 /** Render the kinoko/takenoko points bar. */
 export function teamBar(prefix: string, pts = state.teamPoints()): void {
   const sum = pts.kino + pts.take || 1;
-  $(`${prefix}K`).textContent = `きのこ ${fmt(pts.kino)} pt`;
-  $(`${prefix}T`).textContent = `たけのこ ${fmt(pts.take)} pt`;
+  $(`${prefix}K`).innerHTML = `きのこ陣営<b>${fmt(pts.kino)}</b>`;
+  $(`${prefix}T`).innerHTML = `たけのこ陣営<b>${fmt(pts.take)}</b>`;
   $(`${prefix}BK`).style.width = `${(pts.kino / sum) * 100}%`;
   $(`${prefix}BT`).style.width = `${(pts.take / sum) * 100}%`;
 }
@@ -43,8 +43,8 @@ export function teamBarHtml(prefix: string, title: string): string {
   return `
     <div class="score-card">
       <div class="ttl">${title}</div>
-      <div class="tb-lbl"><span style="color:var(--kino)" id="${prefix}K"></span><span style="color:var(--take)" id="${prefix}T"></span></div>
-      <div class="tb"><i id="${prefix}BK" style="background:var(--kino)"></i><i id="${prefix}BT" style="background:var(--take)"></i></div>
+      <div class="tb-lbl"><span id="${prefix}K"></span><span id="${prefix}T"></span></div>
+      <div class="tb"><i id="${prefix}BK" style="background:var(--mango)"></i><i id="${prefix}BT" style="background:var(--pista)"></i></div>
     </div>`;
 }
 
@@ -57,10 +57,11 @@ export function playsText(): string {
 export function countdown(el: HTMLElement, onDone: () => void): () => void {
   const timers: number[] = [];
   el.hidden = false;
-  el.textContent = '3';
+  el.innerHTML = '';
   ['3', '2', '1', 'START!'].forEach((txt, i) => {
     timers.push(window.setTimeout(() => {
-      el.textContent = txt;
+      // a fresh element restarts the pop animation
+      el.innerHTML = `<span class="${txt === 'START!' ? 'go' : ''}">${txt}</span>`;
       txt === 'START!' ? sfx.start() : sfx.count();
     }, i * 650));
   });
@@ -72,4 +73,11 @@ export function countdown(el: HTMLElement, onDone: () => void): () => void {
     timers.forEach((t) => clearTimeout(t));
     el.hidden = true;
   };
+}
+
+/** Camp badge (icon + name) used on the events screen. */
+export function campBadge(el: HTMLElement, team: 'kino' | 'take'): void {
+  const k = team === 'kino';
+  el.className = `camp-badge ${k ? 'k' : 't'}`;
+  el.innerHTML = `<svg viewBox="0 0 100 120" aria-hidden="true"><use href="#${k ? 'km' : 'tp'}"/></svg>${k ? 'きのこ陣営' : 'たけのこ陣営'}`;
 }

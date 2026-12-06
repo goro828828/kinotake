@@ -262,6 +262,8 @@ export class StackGame {
 
       const p = this.pieceEl();
       this.placeInWorld(p, px, bottom);
+      // lower floors sit in front, so each stem tucks behind the cap below it
+      p.style.zIndex = String(500 - n);
       world.appendChild(p);
       this.stack.push({ off: px });
       if (perfect) this.perfects++;
@@ -286,9 +288,11 @@ export class StackGame {
     const d = document.createElement('div');
     d.className = gold ? 'pop' : 'pop small';
     d.textContent = txt;
-    d.style.left = `calc(50% + ${off}px)`;
     d.style.bottom = `${bottom}px`;
     this.els.world.appendChild(d);
+    // keep the label inside the field
+    const lim = Math.max(0, this.W / 2 - d.offsetWidth / 2 - 6);
+    d.style.left = `calc(50% + ${Math.max(-lim, Math.min(lim, off))}px)`;
     this.later(() => d.remove(), 900);
   }
 

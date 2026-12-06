@@ -7,9 +7,10 @@ import { join, relative, sep } from 'node:path';
 
 const REPO = process.env.REPO || 'goro828828/kinotake';
 const GH = process.env.GH || 'gh';
-const SKIP = new Set(['node_modules', 'dist', 'artifact', '.claude', '.git', '.DS_Store']);
+// images/ holds unrelated local screenshots — never publish it
+const SKIP = new Set(['node_modules', 'dist', 'artifact', 'images', '.claude', '.git', '.DS_Store']);
 
-function api(method, path, body) {
+function api(method, path, body, tries = 4) {
   const args = ['api', '-X', method, path];
   if (body) args.push('--input', '-');
   try {
@@ -18,6 +19,11 @@ function api(method, path, body) {
     return s ? JSON.parse(s) : null;
   } catch (e) {
     const msg = (e.stdout?.toString() || '') + (e.stderr?.toString() || '');
+    // retry brief network drops (connection reset, timeouts, 5xx)
+    if (tries > 1 && /connection reset|timeout|EOF|50[234]/i.test(msg)) {
+      execFileSync('sleep', ['2']);
+      return api(method, path, body, tries - 1);
+    }
     const err = new Error(`${method} ${path}: ${msg}`);
     err.notFound = /Not Found|404|Git Repository is empty|409/.test(msg);
     throw err;

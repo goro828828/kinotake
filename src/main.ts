@@ -27,7 +27,7 @@ $('app').innerHTML = `
 function renderSound(): void {
   const on = state.soundOn();
   const b = $('snd');
-  b.textContent = on ? '🔊' : '🔇';
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${on ? 'i-snd' : 'i-mute'}"/></svg>`;
   b.setAttribute('aria-pressed', String(on));
   b.title = on ? '効果音：オン' : '効果音：オフ';
 }
