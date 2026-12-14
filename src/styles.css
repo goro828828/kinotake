@@ -445,3 +445,41 @@ h2 { font-family:var(--f-head); font-size:22px; font-weight:900; color:var(--ink
 /* result header on the stadium: keep it readable */
 #s-result .res-ev { background:rgba(255,255,255,.92); border-radius:99px; padding:1px 12px; color:var(--ink); }
 #s-result .res-head { background:rgba(255,255,255,.95); border:var(--bd); border-radius:18px; padding:8px 18px; box-shadow:0 4px 0 var(--ink); }
+
+/* ===== 積み上げ：カットイン演出版の見た目（スタジアム背景・夜空・キャラのピース・台座・落下と着地のアニメ） ===== */
+#s-game { background:linear-gradient(#2a8af0,#1650b8); }
+#s-game .hud { border:3px solid #fff; box-shadow:0 0 0 3px var(--ink); }
+#s-game .field { background:#1f7fe8; border:4px solid #fff; box-shadow:0 0 0 3px var(--ink); border-radius:20px; }
+#s-game .world::before { display:none; }
+#s-game .world { z-index:2; }
+#s-game .world.bg { z-index:0; pointer-events:none; }
+.stad { position:absolute; bottom:0; background:var(--stadium) center/100% 100% no-repeat; }
+.stad::after { content:""; position:absolute; inset:0; background:rgba(255,255,255,.16); }
+.hcs { position:absolute; left:0; right:0; height:0; }
+.hc { position:absolute; left:-30%; bottom:var(--y); opacity:.9; animation:hcDrift linear infinite; }
+.hc svg { display:block; width:100%; height:auto; }
+@keyframes hcDrift { from { left:-30%; } to { left:110%; } }
+.night { position:absolute; inset:0; z-index:1; pointer-events:none; background:rgba(8,16,52,calc(var(--night,0) * .78)); transition:background .6s; }
+.stars { position:absolute; inset:0; opacity:calc((var(--night,0) - .15) * 1.2); transition:opacity .6s; }
+.stars i { position:absolute; background:#fff; animation:twinkle 1.4s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity:.25; } to { opacity:1; } }
+#s-game .ground { background:none; border:0; border-radius:0; height:52px; bottom:40px; z-index:0; }
+#s-game .ground svg { display:block; width:100%; height:100%; overflow:visible; }
+.pc img { display:block; width:100%; height:100%; filter:drop-shadow(0 3px 0 rgba(0,0,0,.18)); -webkit-user-drag:none; }
+.mover { z-index:3; }
+.mover .pc { position:relative; }
+.mover .guide { position:absolute; left:50%; top:100%; width:0; margin-left:-1px; border-left:2px dashed rgba(255,255,255,.7); }
+.mover.falling .guide { display:none; }
+.pc.land { transform-origin:50% 100%; animation:squash .25s ease-out; }
+@keyframes squash { 30% { transform:scale(1.1,.9); } 65% { transform:scale(.97,1.03); } 100% { transform:none; } }
+.pc.off { z-index:600; animation:offFall .9s cubic-bezier(.4,0,1,1) forwards; }
+@keyframes offFall { 20% { transform:translate(calc(var(--fx) * .2), -14px) rotate(calc(var(--fr) * .2)); } 100% { transform:translate(var(--fx), 340px) rotate(var(--fr)); opacity:0; } }
+.pt { position:absolute; z-index:550; pointer-events:none; }
+.pt.crumb { border-radius:1px; transform:translate(-50%,0); animation:crumb .6s ease-out forwards; }
+@keyframes crumb { 35% { transform:translate(calc(-50% + var(--dx) * .5), calc(var(--up) * -1)); } 100% { transform:translate(calc(-50% + var(--dx)), 26px); opacity:0; } }
+.pt.star { width:10px; height:10px; margin:0 0 -5px -5px; background:linear-gradient(#fff,#fff) center/100% 2px no-repeat, linear-gradient(#fff,#fff) center/2px 100% no-repeat; animation:starFly .5s ease-out forwards; }
+.pt.star.gold { background:linear-gradient(#ffcf3a,#ffcf3a) center/100% 2px no-repeat, linear-gradient(#ffcf3a,#ffcf3a) center/2px 100% no-repeat; }
+@keyframes starFly { to { transform:translate(var(--dx), var(--dy)) rotate(240deg); opacity:0; } }
+#s-game .tip { z-index:3; bottom:30%; color:#fff; opacity:1; font-size:16px; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; animation:blink 1.2s infinite; }
+#s-game .pop { -webkit-text-stroke:6px #fff; }
+#s-game .count { z-index:5; }

@@ -2,17 +2,20 @@
 // Tapping the front token (or the play button) starts that event.
 import { state, type Team } from '../state';
 import { useSvg } from '../assets/sprites';
+import { ART, ASP } from '../assets/art';
 import { EVENTS, EVENT_ORDER, type EventId } from '../games';
 import { $, campBadge, playsText, showScreen, toast } from './common';
 import { audioLive, sfx } from '../sound';
 
 const N = EVENT_ORDER.length;
+/** stacking: two きのこ pictures on a tray (as in the カットイン演出版) */
+const STACK_ICON = `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="8" y="52" width="44" height="6" rx="3" fill="#a86a2a"/><image href="${ART.kino}" x="16" y="${52 - 28 * ASP.kino}" width="28" height="${28 * ASP.kino}"/><image href="${ART.kino}" x="18" y="${52 - 28 * ASP.kino - 17}" width="28" height="${28 * ASP.kino}"/></svg>`;
 const RAY: Record<EventId, string> = { stack: '#ffe27a', harvest: '#ffc9b8', quiz: '#bfe0ff' };
 
 export function eventsHtml(): string {
   const toks = EVENT_ORDER.map((id, i) => {
     const e = EVENTS[id];
-    return `<button class="tok ${id}" type="button" tabindex="-1" data-i="${i}" aria-label="${e.name}"><span class="disc">${useSvg(e.icon.sym, e.icon.viewBox)}</span><span class="no">EVENT ${String(i + 1).padStart(2, '0')}</span><span class="lbl">${e.name}</span></button>`;
+    return `<button class="tok ${id}" type="button" tabindex="-1" data-i="${i}" aria-label="${e.name}"><span class="disc">${id === 'stack' ? STACK_ICON : useSvg(e.icon.sym, e.icon.viewBox)}</span><span class="no">EVENT ${String(i + 1).padStart(2, '0')}</span><span class="lbl">${e.name}</span></button>`;
   }).join('');
   const arrow = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   return `

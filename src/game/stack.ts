@@ -1,6 +1,7 @@
 import { GAME, type PieceSpec } from './config';
-import { useSvg } from '../assets/sprites';
+import { ART } from '../assets/art';
 import { sfx } from '../sound';
+import { shake } from '../ui/common';
 
 export type EndReason = 'timeup' | 'fall';
 
@@ -12,6 +13,11 @@ export interface StackResult {
 
 export interface StackEls {
   field: HTMLElement;
+  /** stadium picture and high clouds (scrolls with the camera, behind the night sky) */
+  worldBg: HTMLElement;
+  /** night overlay and stars (fixed to the field) */
+  night: HTMLElement;
+  /** tower, pedestal, effects (scrolls with the camera) */
   world: HTMLElement;
   mover: HTMLElement;
   ground: HTMLElement;
@@ -31,8 +37,12 @@ interface Placed {
   off: number;
 }
 
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
 /**
- * The stacking game.
+ * The stacking game (look of the カットイン演出版: stadium background that scrolls away as the
+ * tower grows and turns to a starry night, character pictures as pieces, a pedestal, gravity drop,
+ * squash on landing, crumbs / sparkles).
  * Coordinates: x is an offset from the field's horizontal center; heights are measured
  * from the field bottom. This keeps the tower correct when the field is resized.
  */
@@ -73,16 +83,21 @@ export class StackGame {
 
   // ---------- setup ----------
   private reset(): void {
-    const { world, mover, ground, tip } = this.els;
+    const { world, worldBg, mover, ground, tip } = this.els;
     const s = this.spec;
-    world.querySelectorAll('.pc,.pop').forEach((e) => e.remove());
-    world.style.transition = 'none';
-    world.style.transform = 'translateY(0)';
-    void world.offsetHeight;
-    world.style.transition = '';
-    ground.style.width = `${s.w + 30}px`;
-    ground.style.marginLeft = `${-(s.w + 30) / 2}px`;
-    mover.innerHTML = '';
+    world.querySelectorAll('.pc,.pop,.pt').forEach((e) => e.remove());
+    for (const w of [world, worldBg]) {
+      w.style.transition = 'none';
+      w.style.transform = 'translateY(0)';
+      void w.offsetHeight;
+      w.style.transition = '';
+    }
+    this.buildBackground();
+    this.setNight();
+    ground.innerHTML = this.pedestalSvg();
+    ground.style.width = `${s.w * 2}px`;
+    ground.style.marginLeft = `${-s.w}px`;
+    mover.innerHTML = '<i class="guide"></i>';
     mover.appendChild(this.pieceEl());
     mover.style.width = `${s.w}px`;
     mover.style.height = `${s.h}px`;
@@ -91,13 +106,54 @@ export class StackGame {
     this.renderMover();
   }
 
+  /** stadium picture sitting on the field bottom, and clouds higher up in the sky */
+  private buildBackground(): void {
+    const bg = this.els.worldBg;
+    bg.innerHTML = '<div class="stad"></div>';
+    const clouds = Array.from({ length: 10 }, (_, i) => {
+      const r = rnd(24, 50);
+      return `<i class="hc" style="--y:${(i + 1) * 170 - 60}px;width:${(r * 3).toFixed(0)}px;animation-duration:${rnd(40, 70).toFixed(0)}s;animation-delay:-${rnd(0, 70).toFixed(0)}s"><svg viewBox="-60 -34 120 46" aria-hidden="true"><g fill="#fff"><ellipse rx="54" ry="16"/><ellipse cx="18" cy="-10" rx="26" ry="18"/><ellipse cx="-20" cy="-6" rx="22" ry="14"/></g></svg></i>`;
+    }).join('');
+    bg.insertAdjacentHTML('beforeend', `<div class="hcs">${clouds}</div>`);
+    this.sizeBackground();
+  }
+
+  /** the stadium picture covers the field (like background-size: cover), anchored to the bottom */
+  private sizeBackground(): void {
+    const st = this.els.worldBg.querySelector<HTMLElement>('.stad');
+    if (!st || !this.W || !this.H) return;
+    const k = Math.max(this.W / 400, this.H / 720);
+    const iw = 400 * k, ih = 720 * k;
+    st.style.width = `${iw}px`;
+    st.style.height = `${ih}px`;
+    st.style.left = `${(this.W - iw) / 2}px`;
+    this.els.worldBg.querySelector<HTMLElement>('.hcs')!.style.bottom = `${ih}px`;
+  }
+
+  /** the sky darkens to night and stars come out as the camera climbs */
+  private setNight(): void {
+    const n = Math.max(0, Math.min(1, this.cam / GAME.nightAt));
+    this.els.night.style.setProperty('--night', n.toFixed(3));
+  }
+
+  private pedestalSvg(): string {
+    const w = this.spec.w * 2, cx = w / 2, pw = this.spec.w;
+    // svg bottom sits 40px above the field bottom; the plate top is at groundSurface
+    return `<svg viewBox="0 0 ${w} 52" width="${w}" height="52" aria-hidden="true">
+      <ellipse cx="${cx}" cy="44" rx="${pw * 0.95}" ry="8" fill="#00000030"/>
+      <rect x="${cx - 14}" y="12" width="28" height="30" fill="#8a5326" stroke="#2a140b" stroke-width="2"/>
+      <ellipse cx="${cx}" cy="12" rx="${pw * 0.8}" ry="10" fill="#f4ead8" stroke="#2a140b" stroke-width="3"/>
+      <ellipse cx="${cx}" cy="11" rx="${pw * 0.6}" ry="6" fill="#e2d3b6"/>
+    </svg>`;
+  }
+
   private pieceEl(): HTMLDivElement {
     const s = this.spec;
     const d = document.createElement('div');
     d.className = 'pc';
     d.style.width = `${s.w}px`;
     d.style.height = `${s.h}px`;
-    d.innerHTML = useSvg(s.sym, `0 0 ${s.w} ${s.h}`);
+    d.innerHTML = `<img src="${ART[s.team]}" alt="" draggable="false">`;
     return d;
   }
 
@@ -121,6 +177,9 @@ export class StackGame {
   private renderMover(): void {
     const x = this.W / 2 + this.mx - this.half();
     this.els.mover.style.transform = `translate(${x}px, ${GAME.moverTop}px)`;
+    // dashed guide from the piece down to where it would land
+    const g = this.els.mover.querySelector<HTMLElement>('.guide');
+    if (g) g.style.height = `${Math.max(0, this.H - GAME.moverTop - this.spec.h - (this.landBottom() - this.cam))}px`;
   }
 
   private placeInWorld(el: HTMLElement, off: number, bottom: number): void {
@@ -128,14 +187,42 @@ export class StackGame {
     el.style.bottom = `${bottom}px`;
   }
 
+  private moveCamera(cam: number): void {
+    this.cam = cam;
+    const t = `translateY(${cam}px)`;
+    this.els.world.style.transform = t;
+    this.els.worldBg.style.transform = t;
+    this.setNight();
+  }
+
   private updateCamera(): void {
     // keep the next landing spot below `cameraLine` of the field height
     const need = this.landBottom() - (1 - GAME.cameraLine) * this.H;
     const cam = Math.max(this.cam, need, 0);
-    if (cam !== this.cam) {
-      this.cam = cam;
-      this.els.world.style.transform = `translateY(${this.cam}px)`;
+    if (cam !== this.cam) this.moveCamera(cam);
+  }
+
+  // ---------- effects (world coordinates: x offset from center, bottom from field bottom) ----------
+  private crumbs(off: number, bottom: number, n: number, cols: string[], sp = 220): void {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = rnd(0.3, 1) * sp, sz = rnd(3, 6);
+      this.particle(off, bottom, `pt crumb`, `--dx:${(Math.cos(a) * v * 0.5).toFixed(0)}px;--up:${(Math.abs(Math.sin(a)) * v * 0.25 + 10).toFixed(0)}px;width:${sz}px;height:${sz}px;background:${cols[i % cols.length]};animation-duration:${rnd(0.45, 0.8).toFixed(2)}s`);
     }
+  }
+
+  private sparkle(off: number, bottom: number): void {
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      this.particle(off, bottom, `pt star${i % 2 ? '' : ' gold'}`, `--dx:${(Math.cos(a) * 120).toFixed(0)}px;--dy:${(-Math.sin(a) * 120).toFixed(0)}px`);
+    }
+  }
+
+  private particle(off: number, bottom: number, cls: string, style: string): void {
+    const p = document.createElement('i');
+    p.className = cls;
+    p.style.cssText = `left:calc(50% + ${off}px);bottom:${bottom}px;${style}`;
+    this.els.world.appendChild(p);
+    this.later(() => p.remove(), 900);
   }
 
   // ---------- lifecycle ----------
@@ -221,15 +308,17 @@ export class StackGame {
     const bottom = this.landBottom(n);
     const dx = off - this.topOff();
 
-    // fall animation of the mover (screen coordinates)
+    // gravity drop of the mover (screen coordinates): t = sqrt(2d/g), ease-in like a free fall
     const landTop = this.H - bottom - s.h + this.cam;
-    const fallDist = landTop - GAME.moverTop;
-    const dur = Math.max(140, Math.min(380, fallDist * 0.9));
+    const fallDist = Math.max(0, landTop - GAME.moverTop);
+    const dur = Math.max(90, Math.round(Math.sqrt((2 * fallDist) / GAME.gravity) * 1000));
     const { mover, world } = this.els;
-    mover.style.transition = `transform ${dur}ms cubic-bezier(.5,0,1,1)`;
+    mover.classList.add('falling');
+    mover.style.transition = `transform ${dur}ms cubic-bezier(.55,.085,.68,.53)`;
     mover.style.transform = `translate(${this.W / 2 + off - half}px, ${landTop}px)`;
 
     this.later(() => {
+      mover.classList.remove('falling');
       if (this.over) return; // time ran out while falling
       mover.style.transition = 'none';
 
@@ -239,16 +328,16 @@ export class StackGame {
         cancelAnimationFrame(this.raf);
         clearInterval(this.watchdog);
         const p = this.pieceEl();
+        p.classList.add('off');
         this.placeInWorld(p, off, bottom);
-        p.style.transition = 'transform .7s cubic-bezier(.4,0,1,1), opacity .7s';
+        const r = dx > 0 ? 1 : -1;
+        p.style.setProperty('--fx', `${90 * r}px`);
+        p.style.setProperty('--fr', `${110 * r}deg`);
         world.appendChild(p);
         mover.style.transform = 'translate(-999px,0)';
         sfx.fall();
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          const r = dx > 0 ? 1 : -1;
-          p.style.transform = `translate(${60 * r}px, 260px) rotate(${80 * r}deg)`;
-          p.style.opacity = '0';
-        }));
+        shake();
+        this.crumbs(off, bottom + s.h * 0.3, 16, ['#4b2414', '#e3b264']);
         this.later(() => this.end('fall'), 900);
         return;
       }
@@ -263,12 +352,18 @@ export class StackGame {
       }
 
       const p = this.pieceEl();
+      p.classList.add('land');
       this.placeInWorld(p, px, bottom);
       // lower floors sit in front, so each stem tucks behind the cap below it
       p.style.zIndex = String(500 - n);
       world.appendChild(p);
       this.stack.push({ off: px });
-      if (perfect) this.perfects++;
+      if (perfect) {
+        this.perfects++;
+        this.sparkle(px, bottom + s.h * 0.2);
+      } else {
+        this.crumbs(px, bottom + 4, 8, ['#e3b264', '#4b2414'], 140);
+      }
       this.popText(perfect ? 'PERFECT! +30' : '+10', px, bottom + s.h + 6, perfect);
       perfect ? sfx.perfect() : sfx.land();
       this.cb.onScore(this.score(), this.stack.length);
@@ -306,11 +401,11 @@ export class StackGame {
     if (w === this.W && h === this.H) return;
     this.W = w;
     this.H = h;
+    this.sizeBackground();
     this.mx = Math.max(this.minX(), Math.min(this.maxX(), this.mx));
-    if (!this.dropping) this.renderMover();
     // recompute camera from scratch for the new height
     const need = this.landBottom() - (1 - GAME.cameraLine) * this.H;
-    this.cam = Math.max(0, need);
-    this.els.world.style.transform = `translateY(${this.cam}px)`;
+    this.moveCamera(Math.max(0, need));
+    if (!this.dropping) this.renderMover();
   }
 }

@@ -6,6 +6,11 @@ import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
 import { cutIn } from './cutin';
 import { music, sfx } from '../sound';
 
+const STARS = Array.from({ length: 60 }, () => {
+  const sz = (Math.random() * 1.6 + 0.6).toFixed(1);
+  return `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 80).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-delay:-${(Math.random() * 2).toFixed(2)}s"></i>`;
+}).join('');
+
 export function gameHtml(): string {
   return `
   <section class="screen" id="s-game">
@@ -15,9 +20,11 @@ export function gameHtml(): string {
       <div class="box"><div class="lb">のこり</div><div class="vl" id="hTime">30</div></div>
     </div>
     <div class="field" id="field">
+      <div class="world bg" id="worldBg"></div>
+      <div class="night" id="night"><div class="stars">${STARS}</div></div>
       <div class="world" id="world"><div class="ground" id="ground"></div></div>
       <div class="mover" id="mover"></div>
-      <div class="tip" id="tip">タップで落とす</div>
+      <div class="tip" id="tip">タップで落として、ぴったり重ねよう</div>
       <div class="count" id="count" hidden>3</div>
     </div>
     <button class="btn dark taphint" id="dropBtn" type="button">タップして積む</button>
@@ -60,7 +67,7 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
   let streak = 0;
   const g = new StackGame(
     SPEC[team],
-    { field: $('field'), world: $('world'), mover: $('mover'), ground: $('ground'), tip: $('tip') },
+    { field: $('field'), worldBg: $('worldBg'), night: $('night'), world: $('world'), mover: $('mover'), ground: $('ground'), tip: $('tip') },
     {
       onTime(sec) {
         $('hTime').textContent = String(sec);

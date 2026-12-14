@@ -1,9 +1,9 @@
 import type { Team } from '../state';
 
 export interface PieceSpec {
-  /** SVG symbol id */
-  sym: 'pkm' | 'ptp';
-  /** piece width / height in px */
+  /** which character picture is stacked */
+  team: Team;
+  /** piece width / height in px (the picture's own shape) */
   w: number;
   h: number;
   /** height gained per floor (with overlap), px */
@@ -14,10 +14,10 @@ export interface PieceSpec {
   tol: number;
 }
 
-// CLAUDE.md §4
+// CLAUDE.md §4 — pieces are the character pictures (カットイン演出版): きのこ is wider, たけのこ is narrower and taller
 export const SPEC: Record<Team, PieceSpec> = {
-  kino: { sym: 'pkm', w: 80, h: 60, step: 34, speed: 150, tol: 0.62 },
-  take: { sym: 'ptp', w: 60, h: 70, step: 42, speed: 130, tol: 0.55 },
+  kino: { team: 'kino', w: 98, h: 104, step: 58, speed: 150, tol: 0.62 },
+  take: { team: 'take', w: 86, h: 98, step: 55, speed: 130, tol: 0.55 },
 };
 
 export const GAME = {
@@ -31,9 +31,13 @@ export const GAME = {
   /** side margin of the moving piece, px */
   sideMargin: 6,
   /** top position of the moving piece, px */
-  moverTop: 14,
-  /** distance from field bottom to the ground surface, px (18 offset + 10 ground) */
-  groundSurface: 30,
+  moverTop: 18,
+  /** distance from field bottom to the top of the pedestal plate, px */
+  groundSurface: 82,
+  /** falling speed-up, px/s² (the piece drops with gravity) */
+  gravity: 2600,
+  /** tower height (px) at which the sky has fully turned to night */
+  nightAt: 1400,
 };
 
 // CLAUDE.md §5
