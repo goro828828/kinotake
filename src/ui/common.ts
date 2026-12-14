@@ -1,6 +1,7 @@
 import { state } from '../state';
 import { PLAY_LIMIT_ENABLED } from '../game/config';
-import { sfx } from '../sound';
+import { sfx, music } from '../sound';
+import { charImg } from '../assets/art';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -10,12 +11,33 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 
 export const fmt = (n: number): string => n.toLocaleString('ja-JP');
 
-export type ScreenId = 's-select' | 's-events' | 's-game' | 's-harvest' | 's-quiz' | 's-result';
+export type ScreenId = 's-title' | 's-select' | 's-events' | 's-game' | 's-harvest' | 's-quiz' | 's-result';
 
-export function showScreen(id: ScreenId, barText: string): void {
+let backTo: (() => void) | null = null;
+
+/** Shows one screen. `back` puts a ‹ button in the header that runs it. */
+export function showScreen(id: ScreenId, barText: string, back?: () => void): void {
   document.querySelectorAll<HTMLElement>('.screen').forEach((s) => s.classList.toggle('on', s.id === id));
   $('barTitle').textContent = barText;
+  backTo = back ?? null;
+  $('back').hidden = !back;
+  music.screen(id);
 }
+
+export function initBack(): void {
+  $('back').addEventListener('click', () => backTo?.());
+}
+
+/** Shakes the whole app once (big moments). */
+export function shake(): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const app = $('app');
+  app.classList.remove('shake');
+  void app.offsetWidth;
+  app.classList.add('shake');
+}
+
+export const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export function isOn(id: ScreenId): boolean {
   return $(id).classList.contains('on');
@@ -79,5 +101,5 @@ export function countdown(el: HTMLElement, onDone: () => void): () => void {
 export function campBadge(el: HTMLElement, team: 'kino' | 'take'): void {
   const k = team === 'kino';
   el.className = `camp-badge ${k ? 'k' : 't'}`;
-  el.innerHTML = `<svg viewBox="0 0 100 120" aria-hidden="true"><use href="#${k ? 'km' : 'tp'}"/></svg>${k ? 'きのこ陣営' : 'たけのこ陣営'}`;
+  el.innerHTML = `${charImg(team)}${k ? 'きのこ陣営' : 'たけのこ陣営'}`;
 }

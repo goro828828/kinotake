@@ -2,7 +2,11 @@ import './styles.css';
 import { injectSprites } from './assets/sprites';
 import { state, type Team } from './state';
 import type { EventId, PlayResult } from './games';
-import { $, toast } from './ui/common';
+import { $, initBack, toast } from './ui/common';
+import { music } from './sound';
+import { paintStadium } from './assets/art';
+import { titleHtml, initTitle, showTitle } from './ui/title';
+import { cutinHtml } from './ui/cutin';
 import { selectHtml, initSelect, showSelect } from './ui/select';
 import { eventsHtml, initEvents, showEvents } from './ui/events';
 import { gameHtml, initGame, startStack } from './ui/game';
@@ -13,15 +17,18 @@ import { resultHtml, initResult, showResult } from './ui/result';
 injectSprites();
 
 $('app').innerHTML = `
-  <div class="bar"><span id="barTitle">きのたけカップ 地区大会</span><button class="snd" id="snd" type="button" aria-label="効果音"></button></div>
+  <div class="bar"><button class="back" id="back" type="button" aria-label="もどる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="barTitle">きのたけカップ 地区大会</span><button class="snd" id="snd" type="button" aria-label="音（BGM・効果音）"></button></div>
+  ${titleHtml()}
   ${selectHtml()}
   ${eventsHtml()}
   ${gameHtml()}
   ${harvestHtml()}
   ${quizHtml()}
   ${resultHtml()}
+  ${cutinHtml()}
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `;
+void paintStadium($('app'), $('tBg'));
 
 // sound toggle
 function renderSound(): void {
@@ -29,11 +36,12 @@ function renderSound(): void {
   const b = $('snd');
   b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${on ? 'i-snd' : 'i-mute'}"/></svg>`;
   b.setAttribute('aria-pressed', String(on));
-  b.title = on ? '効果音：オン' : '効果音：オフ';
+  b.title = on ? '音：オン' : '音：オフ';
 }
 $('snd').addEventListener('click', () => {
   state.setSound(!state.soundOn());
   renderSound();
+  music.toggled();
 });
 renderSound();
 
@@ -52,12 +60,16 @@ function play(team: Team, ev: EventId): void {
   STARTERS[ev](team, (r) => showResult(team, r));
 }
 
-initSelect(() => showEvents());
-initEvents(play, showSelect);
+const toSelect = () => showSelect(showTitle);
+const toEvents = () => showEvents(toSelect);
+initBack();
+initTitle(toSelect);
+initSelect(toEvents);
+initEvents(play, toSelect);
 initGame();
 initHarvest();
 initQuiz();
-initResult(play, showEvents);
+initResult(play, toEvents);
 
 // Prevent double-tap / pinch zoom on iOS Safari (touch-action handles most browsers).
 let lastTouchEnd = 0;
@@ -69,4 +81,4 @@ document.addEventListener('touchend', (e) => {
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
-showSelect();
+showTitle();

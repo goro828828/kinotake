@@ -2,6 +2,7 @@ import type { Team } from '../state';
 import { FLAG_NAMES, KIND_LABEL, QUESTIONS, QUIZ, type QTag, type Question } from '../game/quiz-data';
 import { EVENTS, type PlayResult } from '../games';
 import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
+import { cutIn } from './cutin';
 import { sfx } from '../sound';
 
 export function quizHtml(): string {
@@ -36,6 +37,8 @@ interface Run {
   i: number;
   correct: number;
   speed: number;
+  /** correct answers in a row */
+  streak: number;
   hints: number;
   startAt: number;
   locked: boolean;
@@ -175,9 +178,12 @@ function answer(choice: number): void {
     r.correct++;
     r.speed += bonus;
     gained = QUIZ.perCorrect + bonus;
-    sfx.perfect();
+    r.streak++;
+    sfx.ok();
+    if (r.streak >= 3) void cutIn({ team: r.team, title: `${r.streak}問 連続正解！`, size: 'small', dur: 950, gold: r.streak >= 5 });
   } else {
-    sfx.fall();
+    r.streak = 0;
+    sfx.ng();
   }
   $('qChoices').querySelectorAll<HTMLButtonElement>('.choice').forEach((b) => {
     const i = Number(b.dataset.i);
@@ -197,15 +203,17 @@ function answer(choice: number): void {
   r.next = window.setTimeout(() => {
     r.i++;
     if (r.i < r.list.length) ask(r);
-    else end(r);
+    else void end(r);
   }, 2000);
 }
 
-function end(r: Run): void {
+async function end(r: Run): Promise<void> {
   stop(r);
   if (run === r) run = null;
   sfx.end();
   const n = r.list.length;
+  await cutIn({ team: r.team, title: r.correct === n ? '全問正解！' : 'FINISH！', sub: `${n}問中 ${r.correct}問 正解`, dur: 1300 });
+  if (!isOn('s-quiz')) return;
   r.finish({
     event: 'quiz',
     reason: r.correct === n ? '全問正解！' : `${n}問中 ${r.correct}問 正解！`,
@@ -247,7 +255,7 @@ export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
   cancelCount?.();
   showScreen('s-quiz', `種目：${EVENTS.quiz.name}`);
   const r: Run = {
-    team, list: pick(), i: 0, correct: 0, speed: 0,
+    team, list: pick(), i: 0, correct: 0, speed: 0, streak: 0,
     hints: team === 'kino' ? QUIZ.kinoHints : 0,
     startAt: 0, locked: true, timer: 0, next: 0, finish,
   };
@@ -264,5 +272,8 @@ export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
   $('qFb').textContent = '';
   $('qPlays').textContent = playsText();
   renderHint(r);
-  cancelCount = countdown($('qCount'), () => { if (run === r) ask(r); });
+  void cutIn({ team, title: EVENTS.quiz.name, sub: `${r.list.length}問・1問${QUIZ.secPerQuestion}秒の早押し` }).then(() => {
+    if (run !== r || !isOn('s-quiz')) return;
+    cancelCount = countdown($('qCount'), () => { if (run === r) ask(r); });
+  });
 }

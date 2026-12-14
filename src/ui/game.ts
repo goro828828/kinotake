@@ -3,7 +3,8 @@ import { SPEC, GAME, SCORE } from '../game/config';
 import { StackGame } from '../game/stack';
 import { EVENTS, type PlayResult } from '../games';
 import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
-import { sfx } from '../sound';
+import { cutIn } from './cutin';
+import { music, sfx } from '../sound';
 
 export function gameHtml(): string {
   return `
@@ -56,6 +57,7 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
   $('hTime').classList.remove('warn');
   $('hPlays').textContent = playsText();
 
+  let streak = 0;
   const g = new StackGame(
     SPEC[team],
     { field: $('field'), world: $('world'), mover: $('mover'), ground: $('ground'), tip: $('tip') },
@@ -63,15 +65,27 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
       onTime(sec) {
         $('hTime').textContent = String(sec);
         $('hTime').classList.toggle('warn', sec <= GAME.warnSec);
+        if (sec === GAME.warnSec) {
+          music.hurry(true);
+          void cutIn({ team, title: 'ラスト10秒！', size: 'small', dur: 900 });
+        }
+      },
+      onPlace(perfect, floors) {
+        streak = perfect ? streak + 1 : 0;
+        if (perfect && streak >= 2) void cutIn({ team, title: `PERFECT ×${streak}`, sub: 'ぴったり連続！', size: 'small', dur: 950, gold: streak >= 4 });
+        else if (floors % 5 === 0) void cutIn({ team, title: `${floors}段 突破！`, sub: 'まだまだ積める', size: 'small', dur: 950 });
       },
       onScore(score, floors) {
         $('hScore').textContent = fmt(score);
         $('hFloor').textContent = String(floors);
       },
-      onEnd(r) {
+      async onEnd(r) {
         g.destroy();
         if (game === g) game = null;
+        music.hurry(false);
         sfx.end();
+        await cutIn({ team, title: r.reason === 'timeup' ? 'TIME UP！' : 'FINISH！', sub: `${r.floors}段 積んだ`, dur: 1300 });
+        if (!isOn('s-game')) return;
         finish({
           event: 'stack',
           reason: r.reason === 'timeup' ? 'タイムアップ！' : '落としてしまった！',
@@ -84,5 +98,8 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
     },
   );
   game = g;
-  cancelCount = countdown($('count'), () => g.begin());
+  void cutIn({ team, title: EVENTS.stack.name, sub: '30秒で高く積め！' }).then(() => {
+    if (game !== g || !isOn('s-game')) return;
+    cancelCount = countdown($('count'), () => g.begin());
+  });
 }

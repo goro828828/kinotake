@@ -4,7 +4,7 @@ Vite + TypeScript（フレームワークなし）の Web ゲーム。仕様は 
 
 ## 種目（3種類）
 
-流れ：陣営選択 → 種目選択 → 3,2,1,START → ゲーム → 結果。勝ち点＝参加点50＋種目ごとの成績ボーナス。1日3回（＋QR 1回）の上限は3種目で共通。
+流れ：スタート（登場演出）→ 陣営選択 → 種目選択（回転式）→ 開始カットイン → 3,2,1,START → ゲーム → 結果。勝ち点＝参加点50＋種目ごとの成績ボーナス。1日3回（＋QR 1回）の上限は3種目で共通。
 
 | 種目 | 遊び方 | 成績ボーナス | 陣営の違い |
 |---|---|---|---|
@@ -43,17 +43,20 @@ npm run preview    # ビルド結果をローカルで確認
 
 ```
 src/
-  main.ts               画面の組み立て・種目の振り分け・ダブルタップ拡大の防止・効果音トグル
+  main.ts               画面の組み立て・種目の振り分け・ダブルタップ拡大の防止・音のトグル
   games.ts              種目の一覧（名前・説明）と結果の共通型
   state.ts              陣営・勝ち点・プレイ回数（localStorage／使えない環境ではメモリ）
-  sound.ts              効果音（Web Audio、オン/オフ保存）
+  sound.ts              BGM・歓声・効果音（Web Audioで合成、iPhoneで音割れしない調整、オン/オフ保存）
   game/config.ts        積み上げのパラメータ・スコア・回数（CLAUDE.md §4〜§6）
   game/stack.ts         積み上げ本体（ループ・判定・カメラ・リサイズ）
   game/harvest-config.ts / game/harvest.ts   収穫リレーのパラメータと本体
   game/quiz-data.ts     クイズの問題とパラメータ
-  ui/select.ts / ui/events.ts / ui/game.ts / ui/harvest.ts / ui/quiz.ts / ui/result.ts
+  ui/title.ts           スタート画面（背景→きのこ→たけのこ→観客→ロゴの登場演出）
+  ui/cutin.ts           カットイン演出
+  ui/select.ts / ui/events.ts（回転式の種目選択） / ui/game.ts / ui/harvest.ts / ui/quiz.ts / ui/result.ts
   ui/common.ts          画面切替・トースト・勝ち点バー・カウントダウン
-  assets/sprites.ts     SVGシンボル（キャラ・ピース・収穫・国旗・メダルなど、すべてオリジナル）
+  assets/sprites.ts     SVGシンボル（ピース・収穫・国旗・メダルなど、すべてオリジナル）
+  assets/art.ts         キャラ・観客の画像（assets/img/*.webp）とスタジアム背景・ロゴ
   styles.css
 ```
 

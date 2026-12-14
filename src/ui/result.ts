@@ -2,10 +2,13 @@ import { state, type Team } from '../state';
 import { PLAY_LIMIT_ENABLED, SCORE } from '../game/config';
 import { EVENTS, medalFor, resultTotal, type EventId, type PlayResult } from '../games';
 import { $, campBadge, fmt, showScreen, teamBar, teamBarHtml, toast } from './common';
+import { cutIn } from './cutin';
+import { confetti } from '../assets/art';
 
 export function resultHtml(): string {
   return `
-  <section class="screen" id="s-result">
+  <section class="screen has-bg" id="s-result">
+    <div class="conf" id="rConf"></div>
     <div class="res-top">
       <span id="rTeam"></span>
       <div class="res-ev" id="rEvent"></div>
@@ -35,8 +38,11 @@ export function resultHtml(): string {
 
 let current: { team: Team; event: EventId; total: number } | null = null;
 let countRaf = 0;
+let backTo: (() => void) | undefined;
 
 export function initResult(playAgain: (team: Team, ev: EventId) => void, otherEvent: () => void): void {
+  backTo = otherEvent;
+  confetti($('rConf'), 30);
   $('again').addEventListener('click', () => {
     if (current && state.remaining() > 0) playAgain(current.team, current.event);
   });
@@ -67,13 +73,14 @@ function refreshButtons(): void {
   qr.textContent = used ? 'QRの追加プレイは使用済み' : 'パッケージのQRで追加プレイ（＋1回）';
 }
 
-export function showResult(team: Team, r: PlayResult): void {
+export async function showResult(team: Team, r: PlayResult): Promise<void> {
   const total = resultTotal(r);
   state.addTeamPoints(team, total);
   current = { team, event: r.event, total };
+  const medal = medalFor(r.event, total);
+  await cutIn({ team, title: `陣営に +${fmt(total)}pt`, sub: `${medal.label} 獲得！`, gold: medal.id === 'gold' });
 
   campBadge($('rTeam'), team);
-  const medal = medalFor(r.event, total);
   const m = $('rMedal');
   m.setAttribute('class', `res-medal m-${medal.id}`);
   // restart the drop-in animation
@@ -92,7 +99,7 @@ export function showResult(team: Team, r: PlayResult): void {
   const after = state.teamPoints();
   const before = { ...after, [team]: after[team] - total };
   teamBar('r', before);
-  showScreen('s-result', '結果');
+  showScreen('s-result', '結果', backTo);
   requestAnimationFrame(() => requestAnimationFrame(() => teamBar('r', after)));
 
   // count-up (~0.9s, ease-out)

@@ -4,7 +4,8 @@ import { HarvestGame } from '../game/harvest';
 import { EVENTS, type PlayResult } from '../games';
 import { useSvg } from '../assets/sprites';
 import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
-import { sfx } from '../sound';
+import { cutIn } from './cutin';
+import { music, sfx } from '../sound';
 
 export function harvestHtml(): string {
   return `
@@ -101,16 +102,27 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void): void 
       onTime(sec) {
         $('vTime').textContent = String(sec);
         $('vTime').classList.toggle('warn', sec <= 10);
+        if (sec === 10) {
+          music.hurry(true);
+          void cutIn({ team, title: 'ラスト10秒！', size: 'small', dur: 900 });
+        }
       },
-      onScore(score, caught) {
+      onScore(score, caught, combo) {
         $('vScore').textContent = fmt(score);
         $('vCaught').textContent = String(caught);
+        if (combo > 0 && combo % 10 === 0) void cutIn({ team, title: `${combo}連続 収穫！`, sub: 'コンボボーナス', size: 'small', dur: 950, gold: true });
       },
-      onLeg: setLeg,
-      onEnd(s) {
+      onLeg(i) {
+        setLeg(i);
+        if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', dur: 950 });
+      },
+      async onEnd(s) {
         if (game === g) game = null;
         setLeg(LEGS.length);
+        music.hurry(false);
         sfx.end();
+        await cutIn({ team, title: 'TIME UP！', sub: `${s.caught}個 収穫`, dur: 1300 });
+        if (!isOn('s-harvest')) return;
         finish({
           event: 'harvest',
           reason: 'ゴール！タイムアップ',
@@ -123,5 +135,8 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void): void 
     },
   );
   game = g;
-  cancelCount = countdown($('vCount'), () => g.begin());
+  void cutIn({ team, title: EVENTS.harvest.name, sub: '3つの産地をリレーで収穫！' }).then(() => {
+    if (game !== g || !isOn('s-harvest')) return;
+    cancelCount = countdown($('vCount'), () => g.begin());
+  });
 }

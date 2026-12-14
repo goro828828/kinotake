@@ -4,4 +4,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: './',
   server: { host: true },
+  // inline the character / crowd pictures (each < 64 KB) so dist/ and the one-file artifact need no image files
+  build: { assetsInlineLimit: 64 * 1024 },
 });

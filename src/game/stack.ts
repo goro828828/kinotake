@@ -21,6 +21,8 @@ export interface StackEls {
 export interface StackCallbacks {
   onTime(secondsLeft: number): void;
   onScore(score: number, floors: number): void;
+  /** a piece landed on the tower */
+  onPlace?(perfect: boolean, floors: number): void;
   onEnd(result: StackResult): void;
 }
 
@@ -270,6 +272,7 @@ export class StackGame {
       this.popText(perfect ? 'PERFECT! +30' : '+10', px, bottom + s.h + 6, perfect);
       perfect ? sfx.perfect() : sfx.land();
       this.cb.onScore(this.score(), this.stack.length);
+      this.cb.onPlace?.(perfect, this.stack.length);
 
       this.speed = Math.min(s.speed * GAME.maxSpeedRatio, this.speed * GAME.speedUp);
       this.updateCamera();
