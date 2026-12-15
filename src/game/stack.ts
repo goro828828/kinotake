@@ -365,7 +365,7 @@ export class StackGame {
         this.crumbs(px, bottom + 4, 8, ['#e3b264', '#4b2414'], 140);
       }
       this.popText(perfect ? 'PERFECT! +30' : '+10', px, bottom + s.h + 6, perfect);
-      perfect ? sfx.perfect() : sfx.land();
+      sfx.land(); if (perfect) sfx.perfect();
       this.cb.onScore(this.score(), this.stack.length);
       this.cb.onPlace?.(perfect, this.stack.length);
 
