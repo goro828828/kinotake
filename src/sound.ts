@@ -1,6 +1,6 @@
 // Sound: BGM, jingles and effects come from audio files (free sound libraries, chosen by the
 // client) placed in src/assets/audio/ — see the README there for the file names. A sound whose
-// file is missing is simply silent. The crowd murmur / cheers are synthesized unless se-cheer is given.
+// file is missing is simply silent (cheers and the crowd murmur included).
 // iPhone-safe mix: one AudioContext, low levels, a gentle low cut and a limiter at the very end
 // so the phone speaker never crackles. Audio starts on the first tap.
 import { state } from './state';
@@ -26,7 +26,7 @@ function fileFor(name: string): string | null {
 /** loudness of each sound (files differ; tune here) */
 const VOL: Record<string, number> = {
   'se-button': 0.55, 'se-select': 0.4, 'se-count': 0.7, 'se-start': 0.8, 'se-land': 0.7, 'se-perfect': 0.75,
-  'se-fall': 0.75, 'se-whoosh': 0.5, 'se-correct': 0.75, 'se-wrong': 0.7, 'se-cheer': 0.7,
+  'se-fall': 0.75, 'se-whoosh': 0.5, 'se-correct': 0.75, 'se-wrong': 0.7, 'se-cheer': 0.7, 'amb-crowd': 0.3,
   'jingle-open': 0.8, 'jingle-win': 0.8,
 };
 
@@ -51,8 +51,7 @@ const MASTER = 1, BGLV = 0.42, OUT = 0.9, MAXV = 16;
 
 let MG: GainNode | null = null;   // master (faded in after unlock)
 let SFXB!: GainNode, BGB!: GainNode, CRB!: GainNode;
-let NBUF!: AudioBuffer, CLAP!: AudioBuffer;
-let AMB: GainNode | null = null;
+let AMB: { g: GainNode; src: AudioBufferSourceNode | null } | null = null;
 let unlocked = false, audioReady = false, jingleEnd = 0, lastCheer = 0;
 let curScreen = '';
 const VC: number[] = [];
@@ -81,16 +80,6 @@ function audio(): Ctx | null {
     SFXB = a.createGain(); SFXB.gain.value = 0.7; SFXB.connect(MG);
     BGB = a.createGain(); BGB.gain.value = BGLV; BGB.connect(MG);
     CRB = a.createGain(); CRB.gain.value = 0.6; CRB.connect(MG);
-    const nl = a.sampleRate * 2; NBUF = a.createBuffer(1, nl, a.sampleRate);
-    const nd = NBUF.getChannelData(0); for (let i = 0; i < nl; i++) nd[i] = Math.random() * 2 - 1;
-    const cl = a.sampleRate * 3; CLAP = a.createBuffer(1, cl, a.sampleRate);
-    const cd = CLAP.getChannelData(0);
-    for (let k = 0; k < 700; k++) {
-      const st = Math.floor(Math.random() * (cl - 1200)), amp = 0.25 + Math.random() * 0.75, len = 150 + Math.floor(Math.random() * 450);
-      for (let i = 0; i < len && st + i < cl; i++) cd[st + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (len * 0.22));
-    }
-    let pk = 0; for (let i = 0; i < cl; i++) pk = Math.max(pk, Math.abs(cd[i]));
-    for (let i = 0; i < cl; i++) cd[i] *= 0.8 / pk;
   }
   return a;
 }
@@ -155,7 +144,7 @@ function preload(): void {
 }
 
 /** play a one-shot sound; returns its length (0 when it did not play) */
-function play(slotName: string, vol = 1, bus: GainNode = SFXB, when = 0): number {
+function play(slotName: string, vol = 1, bus: GainNode = SFXB, when = 0, len = 0): number {
   const a = AC;
   if (!a || !audioReady || !MG) return 0;
   const name = fileFor(slotName);
@@ -165,10 +154,25 @@ function play(slotName: string, vol = 1, bus: GainNode = SFXB, when = 0): number
   const t = Math.max(a.currentTime, when) + 0.005;
   if (!slot(t, b.duration)) return 0;
   const s = a.createBufferSource(), g = a.createGain();
-  s.buffer = b; g.gain.value = vol * (VOL[slotName] ?? VOL[name] ?? 0.7);
+  const v = vol * (VOL[slotName] ?? VOL[name] ?? 0.7);
+  s.buffer = b; g.gain.value = v;
   s.connect(g); g.connect(bus); s.start(t);
+  // cut a long sound short with a gentle fade
+  if (len > 0 && len < b.duration) {
+    g.gain.setValueAtTime(v, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.7);
+    s.stop(t + len + 0.75);
+    return len + 0.7;
+  }
   s.onended = () => { try { g.disconnect(); } catch { /* gone */ } };
   return b.duration;
+}
+
+/** mp3 files carry a few ms of silence at both ends: skip it so a loop has no gap */
+function seamless(s: AudioBufferSourceNode, b: AudioBuffer): void {
+  const ch = b.getChannelData(0), th = 0.002, sr = b.sampleRate, lim = Math.min(ch.length, sr * 0.2);
+  let a = 0; while (a < lim && Math.abs(ch[a]) < th) a++;
+  let e = ch.length - 1; while (e > ch.length - lim && Math.abs(ch[e]) < th) e--;
+  if (e - a > sr) { s.loopStart = a / sr; s.loopEnd = (e + 1) / sr; }
 }
 
 // ---------- BGM (looping files) ----------
@@ -197,7 +201,7 @@ function playBgm(slotName: string): void {
   BG = cur;
   void load(slotName).then((b) => {
     if (!b || BG !== cur || bgWant !== name || !AC) return;
-    const s = AC.createBufferSource(); s.buffer = b; s.loop = true;
+    const s = AC.createBufferSource(); s.buffer = b; s.loop = true; seamless(s, b);
     s.connect(g);
     const t = Math.max(AC.currentTime + 0.05, jingleEnd);
     s.start(t);
@@ -217,46 +221,22 @@ function jingle(slotName: string): boolean {
   return true;
 }
 
-// ---------- crowd: a soft, muffled murmur that swells for cheers ----------
+// ---------- crowd: recorded files only (amb-crowd = murmur loop, se-cheer = "わーっ") ----------
+/** the stadium murmur under the music; lv is relative (1 = full) */
 function crowdBed(lv: number): void {
-  const a = audio(); if (!a) return;
+  const a = audio(); if (!a || !fileFor('amb-crowd')) return;
   if (!AMB) {
-    const s = a.createBufferSource(); s.buffer = NBUF; s.loop = true;
-    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 600; bp.Q.value = 0.5;
-    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1200;
-    const g = a.createGain(); g.gain.value = 0;
-    const lfo = a.createOscillator(); lfo.frequency.value = 0.17;
-    const lg = a.createGain(); lg.gain.value = 0.008;
-    lfo.connect(lg); lg.connect(g.gain); s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(CRB); s.start(); lfo.start();
-    AMB = g;
+    const g = a.createGain(); g.gain.value = 0; g.connect(CRB);
+    const cur = { g, src: null as AudioBufferSourceNode | null };
+    AMB = cur;
+    void load('amb-crowd').then((b) => {
+      if (!b || !AC) return;
+      const s = AC.createBufferSource(); s.buffer = b; s.loop = true; seamless(s, b); s.connect(g); s.start();
+      cur.src = s;
+    });
   }
   const t = a.currentTime;
-  AMB.gain.cancelScheduledValues(t); AMB.gain.setTargetAtTime(lv, t, 0.6);
-}
-function adsr(g: GainNode, t: number, at: number, pk: number, d: number, rel: number): void {
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + at); g.gain.setValueAtTime(pk, t + Math.max(at, d - rel)); g.gain.linearRampToValueAtTime(0, t + d);
-}
-function voices(lv: number, dur: number, rise = true, form = 750): void {
-  const a = AC!, t = a.currentTime + 0.02, n = Math.round(2 + 3 * lv);
-  for (let i = 0; i < n; i++) {
-    const f0 = 200 + Math.random() * 260, st = t + Math.random() * 0.35, d = dur * (0.45 + Math.random() * 0.45);
-    if (!slot(st, d)) return;
-    const o = a.createOscillator(); o.type = 'triangle';
-    o.frequency.setValueAtTime(f0 * (rise ? 0.88 : 1.2), st);
-    o.frequency.linearRampToValueAtTime(f0 * (rise ? 1.25 : 0.8), st + (rise ? 0.28 : d * 0.8));
-    if (rise) o.frequency.linearRampToValueAtTime(f0 * 1.05, st + d);
-    const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = form * (0.8 + Math.random() * 0.6); bp.Q.value = 2;
-    const g = a.createGain(); adsr(g, st, 0.12, 0.05 * lv, d, d * 0.5);
-    o.connect(bp); bp.connect(g); g.connect(CRB); o.start(st); o.stop(st + d + 0.05);
-  }
-}
-function clap(lv = 1, dur = 2.5): void {
-  const a = audio(); if (!a) return;
-  const t = a.currentTime + 0.05, s = a.createBufferSource(); s.buffer = CLAP; s.loop = true;
-  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000; bp.Q.value = 0.6;
-  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000;
-  const g = a.createGain();
-  adsr(g, t, 0.2, 0.13 * lv, dur, dur * 0.4); s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(CRB); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.05);
+  AMB.g.gain.cancelScheduledValues(t); AMB.g.gain.setTargetAtTime(lv * (VOL['amb-crowd'] ?? 0.3), t, 0.6);
 }
 /** lowers the music for a moment so a cheer comes through without the mix getting louder */
 function duck(dur: number): void {
@@ -265,33 +245,22 @@ function duck(dur: number): void {
   BGB.gain.cancelScheduledValues(t); BGB.gain.setValueAtTime(BGB.gain.value, t);
   BGB.gain.linearRampToValueAtTime(BGLV * 0.6, t + 0.12); BGB.gain.setTargetAtTime(BGLV, t + dur * 0.6, 0.5);
 }
-function cheer(lv = 1, dur = 2.2, at = 0.3, withClap = true): void {
+/** a cheer ("わーっ") from the se-cheer file; silent when there is no file */
+function cheer(lv = 1, dur = 2.2): void {
   const a = audio(); if (!a || !unlocked || !audioReady) return;
   if (a.currentTime - lastCheer < 0.6 && lv < 0.9) return;
   lastCheer = a.currentTime;
-  if (fileFor('se-cheer')) {
-    const d = play('se-cheer', lv, CRB);
-    if (d) duck(Math.min(d, dur + 1));
-    return;
-  }
-  const t = a.currentTime + 0.02;
-  const s = a.createBufferSource(); s.buffer = NBUF; s.loop = true; s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
-  const bp = a.createBiquadFilter(), lp = a.createBiquadFilter(), g = a.createGain();
-  bp.type = 'bandpass'; bp.Q.value = 0.7; bp.frequency.setValueAtTime(560, t); bp.frequency.linearRampToValueAtTime(760, t + dur * 0.4);
-  lp.type = 'lowpass'; lp.frequency.value = 1800;
-  adsr(g, t, at, 0.16 * lv, dur, dur * 0.5); s.connect(bp); bp.connect(lp); lp.connect(g); g.connect(CRB);
-  voices(lv, dur);
-  if (withClap) clap(lv * 0.8, dur * 1.1);
-  duck(dur);
+  const d = play('se-cheer', lv, CRB, 0, dur);
+  if (d) duck(Math.min(d, dur + 1));
 }
 
 // ---------- screens ----------
 const SCR_BGM: Record<string, string> = { 's-title': 'bgm-title', 's-select': 'bgm-menu', 's-events': 'bgm-menu', 's-game': 'bgm-play', 's-harvest': 'bgm-play', 's-quiz': 'bgm-quiz', 's-result': 'bgm-result' };
-const SCR_BED: Record<string, number> = { 's-title': 0.04, 's-select': 0.028, 's-events': 0.028, 's-game': 0.015, 's-harvest': 0.015, 's-quiz': 0.008, 's-result': 0.04 };
+const SCR_BED: Record<string, number> = { 's-title': 1, 's-select': 0.7, 's-events': 0.7, 's-game': 0.4, 's-harvest': 0.4, 's-quiz': 0.2, 's-result': 1 };
 
 function musicFor(id: string): void {
   if (!unlocked || !audioReady || !state.soundOn() || !audio()) return;
-  crowdBed(SCR_BED[id] ?? 0.03);
+  crowdBed(SCR_BED[id] ?? 0.7);
   const name = SCR_BGM[id];
   if (name) playBgm(name);
 }
@@ -314,10 +283,10 @@ function unlock(): void {
     const t = AC.currentTime;
     MG.gain.cancelScheduledValues(t); MG.gain.setValueAtTime(0, t); MG.gain.linearRampToValueAtTime(MASTER, t + 0.25);
     if (first) {
-      crowdBed(SCR_BED[curScreen] ?? 0.03);
+      crowdBed(SCR_BED[curScreen] ?? 0.7);
       // the opening jingle may still be decoding: give it a moment
       void load('jingle-open').then(() => { if (curScreen === 's-title') jingle('jingle-open'); musicFor(curScreen); });
-      setTimeout(() => cheer(0.5, 3.4, 1, false), 900);
+      setTimeout(() => cheer(0.5, 3.4), 900);
       return;
     }
     musicFor(curScreen);
