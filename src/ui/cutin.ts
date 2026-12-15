@@ -25,6 +25,11 @@ export interface CutInOpts {
   dur?: number;
   /** gold version of the character and band */
   gold?: boolean;
+  /**
+   * what it sounds like: 'cheer' (crowd, for finishes and results), 'fanfare' (an event starts),
+   * a number = that step of the rising scale (streaks), 'none' = only the swish
+   */
+  sound?: 'cheer' | 'fanfare' | 'none' | number;
 }
 
 /** Shrinks the headline until its longest line fits (lines break only at \n). */
@@ -42,7 +47,7 @@ let timer = 0;
 let settle: (() => void) | null = null;
 
 /** Plays a cut-in; resolves when it is gone (a newer cut-in ends the previous one early). */
-export function cutIn({ team, title, sub = '', size = 'big', dur = 1500, gold = false }: CutInOpts): Promise<void> {
+export function cutIn({ team, title, sub = '', size = 'big', dur = 1500, gold = false, sound = 'none' }: CutInOpts): Promise<void> {
   return new Promise((res) => {
     const c = $('ci');
     if (settle) { clearTimeout(timer); settle(); }
@@ -60,7 +65,9 @@ export function cutIn({ team, title, sub = '', size = 'big', dur = 1500, gold = 
     s.hidden = !sub;
     sfx.whoosh();
     if (size === 'big') shake();
-    music.cheer(size === 'big' ? 0.85 : 0.42, size === 'big' ? 2.3 : 1.3);
+    if (sound === 'cheer') music.cheer(size === 'big' ? 0.85 : 0.42, size === 'big' ? 2.3 : 1.3);
+    else if (sound === 'fanfare') sfx.fanfare();
+    else if (typeof sound === 'number') sfx.scale(sound);
     settle = () => { c.className = 'cutin'; settle = null; res(); };
     timer = window.setTimeout(() => settle?.(), d);
   });

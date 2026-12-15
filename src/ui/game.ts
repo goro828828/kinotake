@@ -79,8 +79,8 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
       },
       onPlace(perfect, floors) {
         streak = perfect ? streak + 1 : 0;
-        if (perfect && streak >= 2) void cutIn({ team, title: `PERFECT ×${streak}`, sub: 'ぴったり連続！', size: 'small', dur: 950, gold: streak >= 4 });
-        else if (floors % 5 === 0) void cutIn({ team, title: `${floors}段 突破！`, sub: 'まだまだ積める', size: 'small', dur: 950 });
+        if (perfect && streak >= 2) void cutIn({ team, title: `PERFECT ×${streak}`, sub: 'ぴったり連続！', size: 'small', dur: 950, gold: streak >= 4, sound: streak - 1 });
+        else if (floors % 5 === 0) void cutIn({ team, title: `${floors}段 突破！`, sub: 'まだまだ積める', size: 'small', dur: 950, sound: floors / 5 });
       },
       onScore(score, floors) {
         $('hScore').textContent = fmt(score);
@@ -91,7 +91,7 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
         if (game === g) game = null;
         music.hurry(false);
         sfx.end();
-        await cutIn({ team, title: r.reason === 'timeup' ? 'TIME UP！' : 'FINISH！', sub: `${r.floors}段 積んだ`, dur: 1300 });
+        await cutIn({ team, title: r.reason === 'timeup' ? 'TIME UP！' : 'FINISH！', sub: `${r.floors}段 積んだ`, dur: 1300, sound: 'cheer' });
         if (!isOn('s-game')) return;
         finish({
           event: 'stack',
@@ -105,7 +105,7 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
     },
   );
   game = g;
-  void cutIn({ team, title: EVENTS.stack.name, sub: '30秒で高く積め！' }).then(() => {
+  void cutIn({ team, title: EVENTS.stack.name, sub: '30秒で高く積め！', sound: 'fanfare' }).then(() => {
     if (game !== g || !isOn('s-game')) return;
     cancelCount = countdown($('count'), () => g.begin());
   });

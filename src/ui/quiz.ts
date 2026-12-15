@@ -180,7 +180,7 @@ function answer(choice: number): void {
     gained = QUIZ.perCorrect + bonus;
     r.streak++;
     sfx.ok();
-    if (r.streak >= 3) void cutIn({ team: r.team, title: `${r.streak}問 連続正解！`, size: 'small', dur: 950, gold: r.streak >= 5 });
+    if (r.streak >= 3) void cutIn({ team: r.team, title: `${r.streak}問 連続正解！`, size: 'small', dur: 950, gold: r.streak >= 5, sound: r.streak - 2 });
   } else {
     r.streak = 0;
     sfx.ng();
@@ -212,7 +212,7 @@ async function end(r: Run): Promise<void> {
   if (run === r) run = null;
   sfx.end();
   const n = r.list.length;
-  await cutIn({ team: r.team, title: r.correct === n ? '全問正解！' : 'FINISH！', sub: `${n}問中 ${r.correct}問 正解`, dur: 1300 });
+  await cutIn({ team: r.team, title: r.correct === n ? '全問正解！' : 'FINISH！', sub: `${n}問中 ${r.correct}問 正解`, dur: 1300, sound: 'cheer' });
   if (!isOn('s-quiz')) return;
   r.finish({
     event: 'quiz',
@@ -272,7 +272,7 @@ export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
   $('qFb').textContent = '';
   $('qPlays').textContent = playsText();
   renderHint(r);
-  void cutIn({ team, title: EVENTS.quiz.name, sub: `${r.list.length}問・1問${QUIZ.secPerQuestion}秒の早押し` }).then(() => {
+  void cutIn({ team, title: EVENTS.quiz.name, sub: `${r.list.length}問・1問${QUIZ.secPerQuestion}秒の早押し`, sound: 'fanfare' }).then(() => {
     if (run !== r || !isOn('s-quiz')) return;
     cancelCount = countdown($('qCount'), () => { if (run === r) ask(r); });
   });

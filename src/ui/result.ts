@@ -78,7 +78,7 @@ export async function showResult(team: Team, r: PlayResult): Promise<void> {
   state.addTeamPoints(team, total);
   current = { team, event: r.event, total };
   const medal = medalFor(r.event, total);
-  await cutIn({ team, title: `陣営に +${fmt(total)}pt`, sub: `${medal.label} 獲得！`, gold: medal.id === 'gold' });
+  await cutIn({ team, title: `陣営に +${fmt(total)}pt`, sub: `${medal.label} 獲得！`, gold: medal.id === 'gold', sound: 'cheer' });
 
   campBadge($('rTeam'), team);
   const m = $('rMedal');

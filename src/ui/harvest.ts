@@ -110,18 +110,18 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void): void 
       onScore(score, caught, combo) {
         $('vScore').textContent = fmt(score);
         $('vCaught').textContent = String(caught);
-        if (combo > 0 && combo % 10 === 0) void cutIn({ team, title: `${combo}連続 収穫！`, sub: 'コンボボーナス', size: 'small', dur: 950, gold: true });
+        if (combo > 0 && combo % 10 === 0) void cutIn({ team, title: `${combo}連続 収穫！`, sub: 'コンボボーナス', size: 'small', dur: 950, gold: true, sound: combo / 10 });
       },
       onLeg(i) {
         setLeg(i);
-        if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', dur: 950 });
+        if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', dur: 950, sound: i });
       },
       async onEnd(s) {
         if (game === g) game = null;
         setLeg(LEGS.length);
         music.hurry(false);
         sfx.end();
-        await cutIn({ team, title: 'TIME UP！', sub: `${s.caught}個 収穫`, dur: 1300 });
+        await cutIn({ team, title: 'TIME UP！', sub: `${s.caught}個 収穫`, dur: 1300, sound: 'cheer' });
         if (!isOn('s-harvest')) return;
         finish({
           event: 'harvest',
@@ -135,7 +135,7 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void): void 
     },
   );
   game = g;
-  void cutIn({ team, title: EVENTS.harvest.name, sub: '3つの産地をリレーで収穫！' }).then(() => {
+  void cutIn({ team, title: EVENTS.harvest.name, sub: '3つの産地をリレーで収穫！', sound: 'fanfare' }).then(() => {
     if (game !== g || !isOn('s-harvest')) return;
     cancelCount = countdown($('vCount'), () => g.begin());
   });

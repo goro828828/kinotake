@@ -27,7 +27,7 @@ function fileFor(name: string): string | null {
 const VOL: Record<string, number> = {
   'se-button': 0.55, 'se-select': 0.4, 'se-count': 0.7, 'se-start': 0.8, 'se-land': 0.7, 'se-perfect': 0.75,
   'se-fall': 0.75, 'se-whoosh': 0.5, 'se-correct': 0.75, 'se-wrong': 0.7, 'se-cheer': 0.7, 'amb-crowd': 0.3,
-  'jingle-open': 0.8, 'jingle-win': 0.8,
+  'jingle-open': 0.8, 'jingle-win': 0.8, 'jingle-start': 0.8,
 };
 
 let AC: Ctx | null = null;
@@ -352,6 +352,26 @@ export const music = {
   },
 };
 
+/** C major from ド (C5) up one octave, as MIDI notes */
+const SCALE = [72, 74, 76, 77, 79, 81, 83, 84];
+
+/** a soft, marimba-like note (the fundamental plus a quiet 4th partial), so streaks sound musical */
+function chime(midi: number): void {
+  const a = AC;
+  if (!a || !audioReady || !MG) return;
+  const f = 440 * Math.pow(2, (midi - 69) / 12), t = a.currentTime + 0.01;
+  if (!slot(t, 0.9)) return;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+  g.connect(SFXB);
+  for (const [mul, v] of [[1, 1], [4, 0.18], [2, 0.12]] as const) {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = v;
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.9);
+  }
+  setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, 1200);
+}
+
 export const sfx = {
   /** call from a user gesture so iOS unlocks audio */
   unlock(): void { audio(); },
@@ -367,6 +387,13 @@ export const sfx = {
   tick(): void { play('se-select'); },
   ok(): void { play('se-correct'); cheer(0.3, 1.1); },
   ng(): void { play('se-wrong'); },
+  /**
+   * one note of a rising scale for streaks (PERFECT ×N, N段突破, combos…): step 1 = ド, 2 = レ …
+   * it stops rising at the top ド (step 8) and stays there
+   */
+  scale(step: number): void { chime(SCALE[Math.max(0, Math.min(SCALE.length, step) - 1)]); },
+  /** the event is about to start: a trumpet fanfare (jingle-start file) */
+  fanfare(): void { if (audioReady) { const d = play('jingle-start', 1, BGB); if (d) duck(d); } },
   /** end of an event: winner's jingle with applause */
   end(): void {
     if (!unlocked || !MG || !audioReady) return;
