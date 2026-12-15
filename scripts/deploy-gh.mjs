@@ -65,7 +65,9 @@ if (!refSha('main')) {
 }
 
 const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-commitFiles('main', walk('.'), `Update source (${stamp})`);
+// sound files from free libraries are used in the game but not redistributed as raw files in the source repo
+const AUDIO = /^src\/assets\/audio\/.*\.(mp3|m4a|ogg|wav)$/i;
+commitFiles('main', walk('.').filter((f) => !AUDIO.test(f.path)), `Update source (${stamp})`);
 commitFiles('gh-pages', [...walk('dist'), { path: '.nojekyll', text: '' }], `Deploy (${stamp})`);
 
 try {

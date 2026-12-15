@@ -5,15 +5,15 @@ import kinoUrl from './img/kino.webp';
 import takeUrl from './img/take.webp';
 import kinoGoldUrl from './img/kino-gold.webp';
 import takeGoldUrl from './img/take-gold.webp';
-import crowdUrl from './img/crowd.webp';
-import flagLUrl from './img/crowd-flag-l.webp';
-import flagRUrl from './img/crowd-flag-r.webp';
+import crowdUrl from './img/crowd-mix-base.png';
+import flagLUrl from './img/crowd-mix-fl.png';
+import flagRUrl from './img/crowd-mix-fr.png';
 
 /** mango きのこ / pistachio たけのこ, cut out as stickers (gold = tinted copy for big moments) */
 export const ART = { kino: kinoUrl, take: takeUrl, kinoG: kinoGoldUrl, takeG: takeGoldUrl };
 /** height / width of the character pictures */
 export const ASP: Record<Team, number> = { kino: 1.0656, take: 1.1379 };
-/** the crowd picture, split into the crowd and its two flags so the flags can wave */
+/** the cheering crowd (client's picture: きのこ and たけのこ fans mixed evenly), split into the crowd and the two flags (with the hands holding them) so the flags can wave */
 export const CROWD = { base: crowdUrl, fl: flagLUrl, fr: flagRUrl };
 
 export function charImg(team: Team, gold = false, cls = 'art'): string {

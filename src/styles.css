@@ -301,10 +301,11 @@ h2 { font-family:var(--f-head); font-size:22px; font-weight:900; color:var(--ink
 .fans { position:absolute; left:-10px; right:-10px; bottom:-12px; z-index:4; pointer-events:none; }
 .fans .crowd { position:relative; display:block; filter:drop-shadow(0 4px 0 rgba(0,0,0,.19)); }
 .fans img { display:block; width:100%; height:auto; }
+.fans .crowd-art { display:block; width:100%; height:auto; overflow:visible; }
 .fans .bob { position:relative; display:block; animation:tCheer 1.1s ease-in-out infinite; }
 .fans .fl { position:absolute; inset:0; }
-.fans .fl.l { transform-origin:9.55% 41%; animation:waveL 1.2s ease-in-out infinite; }
-.fans .fl.r { transform-origin:90.4% 41.7%; animation:waveR 1.2s .3s ease-in-out infinite; }
+.fans .fl.l { transform-origin:7.45% 42.1%; animation:waveL 1.2s ease-in-out infinite; }
+.fans .fl.r { transform-origin:91.6% 43.4%; animation:waveR 1.2s .3s ease-in-out infinite; }
 @keyframes waveL { 0%,100% { transform:rotate(-7deg); } 50% { transform:rotate(7deg); } }
 @keyframes waveR { 0%,100% { transform:rotate(7deg); } 50% { transform:rotate(-7deg); } }
 @keyframes tCheer { 50% { transform:translateY(-8px); } }

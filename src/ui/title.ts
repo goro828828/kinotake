@@ -1,6 +1,11 @@
 // Start screen: the stadium builds up in steps — background, きのこ, たけのこ, the crowd, then the logo.
 // A tap skips to the end. Sounds only play once audio is awake (browsers need a tap first).
-import { charImg, confetti, CROWD, CROWN, laurelSvg, POW, RIBBON } from '../assets/art';
+import { confetti, CROWD, CROWN, laurelSvg, POW, RIBBON } from '../assets/art';
+// the start screen has its own character pictures (crowned きのこ, hatted たけのこ)
+import kinoTitle from '../assets/img/kino-title.png';
+import takeTitle from '../assets/img/take-title.png';
+
+const titleImg = (src: string) => `<img class="art" src="${src}" alt="" draggable="false">`;
 import { audioLive, music, sfx } from '../sound';
 import { $, shake, showScreen } from './common';
 
@@ -14,8 +19,8 @@ export function titleHtml(): string {
     <div class="t-chars">
       <div class="t-band k"><b>きのこ陣営 ENTRY!</b></div>
       <div class="t-band t"><b>たけのこ陣営 ENTRY!</b></div>
-      <div class="k">${charImg('kino')}<span class="pow">${POW}</span></div>
-      <div class="t">${charImg('take')}<span class="pow">${POW}</span></div>
+      <div class="k">${titleImg(kinoTitle)}<span class="pow">${POW}</span></div>
+      <div class="t">${titleImg(takeTitle)}<span class="pow">${POW}</span></div>
       <div class="fans"><span class="crowd"><span class="bob"><img src="${CROWD.base}" alt="" draggable="false"><img class="fl l" src="${CROWD.fl}" alt="" draggable="false"><img class="fl r" src="${CROWD.fr}" alt="" draggable="false"></span></span></div>
     </div>
     <div class="t-foot">
