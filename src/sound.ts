@@ -352,24 +352,49 @@ export const music = {
   },
 };
 
-/** C major from ド (C5) up one octave, as MIDI notes */
-const SCALE = [72, 74, 76, 77, 79, 81, 83, 84];
+/**
+ * streak steps on a major pentatonic (ド レ ミ ソ ラ ド レ ミ): the bright, "combo" kind of rise
+ * games use, rather than a plain school scale. It stops rising at the last step.
+ */
+const SCALE = [72, 74, 76, 79, 81, 84, 86, 88];
 
-/** a soft, marimba-like note (the fundamental plus a quiet 4th partial), so streaks sound musical */
-function chime(midi: number): void {
+/** one voice of the combo sound: a soft square (filtered) under a triangle, with a tiny upward bend */
+function blip(f: number, t: number, len: number, vol: number): void {
+  const a = AC!;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.Q.value = 0.3;
+  lp.connect(g); g.connect(SFXB);
+  for (const [type, v] of [['triangle', 1], ['square', 0.22]] as const) {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = type; og.gain.value = v;
+    o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.025);
+    o.connect(og); og.connect(lp); o.start(t); o.stop(t + len + 0.02);
+  }
+  setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, (t - a.currentTime + len) * 1000 + 300);
+}
+
+/**
+ * the streak sound: a bouncy "ピロン♪" (the note, then the octave above it), with a little
+ * sparkle on top once the streak is high
+ */
+function combo(step: number): void {
   const a = AC;
   if (!a || !audioReady || !MG) return;
-  const f = 440 * Math.pow(2, (midi - 69) / 12), t = a.currentTime + 0.01;
-  if (!slot(t, 0.9)) return;
-  const g = a.createGain();
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
-  g.connect(SFXB);
-  for (const [mul, v] of [[1, 1], [4, 0.18], [2, 0.12]] as const) {
-    const o = a.createOscillator(), og = a.createGain();
-    o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = v;
-    o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.9);
+  const k = Math.max(1, Math.min(SCALE.length, step));
+  const f = 440 * Math.pow(2, (SCALE[k - 1] - 69) / 12), t = a.currentTime + 0.01;
+  if (!slot(t, 0.5)) return;
+  blip(f, t, 0.12, 0.16);
+  blip(f * 2, t + 0.075, 0.32, 0.13);
+  if (k >= 5) {
+    // sparkle: two quick high glints
+    for (const [d, m] of [[0.13, 3], [0.19, 4]] as const) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.05, t + d + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.25);
+      o.connect(g); g.connect(SFXB); o.start(t + d); o.stop(t + d + 0.27);
+    }
   }
-  setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, 1200);
 }
 
 export const sfx = {
@@ -388,10 +413,10 @@ export const sfx = {
   ok(): void { play('se-correct'); cheer(0.3, 1.1); },
   ng(): void { play('se-wrong'); },
   /**
-   * one note of a rising scale for streaks (PERFECT ×N, N段突破, combos…): step 1 = ド, 2 = レ …
-   * it stops rising at the top ド (step 8) and stays there
+   * the streak sound (PERFECT ×N, N段突破, combos…): rises one step each time on a bright
+   * pentatonic and stops rising at step 8
    */
-  scale(step: number): void { chime(SCALE[Math.max(0, Math.min(SCALE.length, step) - 1)]); },
+  scale(step: number): void { combo(step); },
   /** the event is about to start: a trumpet fanfare (jingle-start file) */
   fanfare(): void { if (audioReady) { const d = play('jingle-start', 1, BGB); if (d) duck(d); } },
   /** end of an event: winner's jingle with applause */
