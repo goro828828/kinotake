@@ -286,7 +286,8 @@ h2 { font-family:var(--f-head); font-size:22px; font-weight:900; color:var(--ink
 .laurel { position:absolute; top:6px; width:clamp(48px,15vw,66px); height:auto; filter:drop-shadow(0 3px 0 rgba(0,0,0,.13)); animation:tPop .6s .05s cubic-bezier(.2,1.6,.4,1) both; }
 .laurel.l { left:0; } .laurel.r { right:0; transform:scaleX(-1); animation-name:tPopR; }
 @keyframes tPopR { from { transform:scaleX(-1) scale(.3); opacity:0; } }
-.t-logo h1 { position:relative; font-family:var(--f-head); font-weight:900; font-size:clamp(32px,10.5vw,44px); line-height:1.15; letter-spacing:.02em; color:var(--choco); -webkit-text-stroke:11px #fff; paint-order:stroke fill; white-space:nowrap; animation:tPop .6s cubic-bezier(.2,1.6,.4,1) both; filter:drop-shadow(0 5px 0 rgba(0,0,0,.19)); }
+.t-logo h1 { position:relative; margin:0; line-height:0; animation:tPop .6s cubic-bezier(.2,1.6,.4,1) both; filter:drop-shadow(0 4px 0 rgba(0,0,0,.16)); }
+.t-logo-img { display:block; width:100%; height:auto; margin:0 auto; -webkit-user-drag:none; user-select:none; }
 .ribbon { position:relative; display:block; width:min(250px,64%); height:auto; margin:-2px auto 0; animation:tPop .6s .3s cubic-bezier(.2,1.6,.4,1) both; filter:drop-shadow(0 3px 0 rgba(0,0,0,.13)); }
 @keyframes tPop { from { transform:scale(.3); opacity:0; } }
 .t-chars { position:relative; flex:1; z-index:2; min-height:0; }

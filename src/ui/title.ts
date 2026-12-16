@@ -1,6 +1,8 @@
 // Start screen: the stadium builds up in steps — background, きのこ, たけのこ, the crowd, then the logo.
 // A tap skips to the end. Sounds only play once audio is awake (browsers need a tap first).
-import { confetti, CROWD, CROWN, laurelSvg, POW, RIBBON } from '../assets/art';
+import { confetti, CROWD, POW } from '../assets/art';
+// the event logo (crown, laurels, ribbon) is one picture made by the client
+import logoUrl from '../assets/img/logo.png';
 // the start screen has its own character pictures (crowned きのこ, hatted たけのこ)
 import kinoTitle from '../assets/img/kino-title.png';
 import takeTitle from '../assets/img/take-title.png';
@@ -15,7 +17,7 @@ export function titleHtml(): string {
     <div class="t-bg" id="tBg"></div>
     <div class="t-lines"></div>
     <div class="conf" id="tConf"></div>
-    <div class="t-logo">${laurelSvg('l')}${laurelSvg('r')}${CROWN}<h1>きのたけカップ</h1>${RIBBON}</div>
+    <div class="t-logo"><h1><img class="t-logo-img" src="${logoUrl}" alt="きのたけカップ KINOTAKE CUP" draggable="false"></h1></div>
     <div class="t-chars">
       <div class="t-band k"><b>きのこ陣営 ENTRY!</b></div>
       <div class="t-band t"><b>たけのこ陣営 ENTRY!</b></div>
