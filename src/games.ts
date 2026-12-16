@@ -48,10 +48,10 @@ export const EVENTS: Record<EventId, EventDef> = {
   quiz: {
     id: 'quiz',
     name: '産地クイズ',
-    desc: 'マンゴーとピスタチオの産地を、国旗や○×であてよう',
+    desc: 'マンゴーとピスタチオの産地を、国旗や○×であてよう（得点2倍）',
     teamNote: 'きのこはヒント1回、たけのこは速答×1.5',
     icon: { sym: 'globe', viewBox: '0 0 40 40' },
-    medals: [300, 220, 140],
+    medals: [600, 440, 280],
   },
 };
 

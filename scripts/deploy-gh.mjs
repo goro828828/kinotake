@@ -7,8 +7,8 @@ import { join, relative, sep } from 'node:path';
 
 const REPO = process.env.REPO || 'goro828828/kinotake';
 const GH = process.env.GH || 'gh';
-// images/ holds unrelated local screenshots — never publish it
-const SKIP = new Set(['node_modules', 'dist', 'artifact', 'images', '.claude', '.git', '.DS_Store']);
+// images/ and 提出用画像/ hold local screenshots — never publish them
+const SKIP = new Set(['node_modules', 'dist', 'artifact', 'images', '提出用画像', '.claude', '.git', '.DS_Store']);
 
 function api(method, path, body, tries = 4) {
   const args = ['api', '-X', method, path];

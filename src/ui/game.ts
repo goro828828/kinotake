@@ -2,8 +2,8 @@ import type { Team } from '../state';
 import { SPEC, GAME, SCORE } from '../game/config';
 import { StackGame } from '../game/stack';
 import { EVENTS, type PlayResult } from '../games';
-import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
-import { cutIn } from './cutin';
+import { $, countdown, fmt, isOn, playsText, setQuit, showScreen } from './common';
+import { clearCutIn, cutIn } from './cutin';
 import { music, sfx } from '../sound';
 
 const STARS = Array.from({ length: 60 }, () => {
@@ -53,10 +53,18 @@ export function initGame(): void {
   });
 }
 
-export function startStack(team: Team, finish: (r: PlayResult) => void): void {
+export function startStack(team: Team, finish: (r: PlayResult) => void, quit: () => void): void {
   game?.destroy();
   cancelCount?.();
   showScreen('s-game', `種目：${EVENTS.stack.name}`);
+  setQuit(() => {
+    game?.destroy();
+    game = null;
+    cancelCount?.();
+    music.hurry(false);
+    clearCutIn();
+    quit();
+  });
 
   $('hScore').textContent = '0';
   $('hFloor').textContent = '0';
@@ -87,6 +95,7 @@ export function startStack(team: Team, finish: (r: PlayResult) => void): void {
         $('hFloor').textContent = String(floors);
       },
       async onEnd(r) {
+        setQuit(null);
         g.destroy();
         if (game === g) game = null;
         music.hurry(false);

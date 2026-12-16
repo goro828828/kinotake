@@ -3,8 +3,8 @@ import { BASKET, HARVEST, LEGS } from '../game/harvest-config';
 import { HarvestGame } from '../game/harvest';
 import { EVENTS, type PlayResult } from '../games';
 import { useSvg } from '../assets/sprites';
-import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
-import { cutIn } from './cutin';
+import { $, countdown, fmt, isOn, playsText, setQuit, showScreen } from './common';
+import { clearCutIn, cutIn } from './cutin';
 import { music, sfx } from '../sound';
 
 export function harvestHtml(): string {
@@ -81,11 +81,20 @@ function setLeg(i: number): void {
   });
 }
 
-export function startHarvest(team: Team, finish: (r: PlayResult) => void): void {
+export function startHarvest(team: Team, finish: (r: PlayResult) => void, quit: () => void): void {
   game?.destroy();
   cancelCount?.();
   held.left = held.right = false;
   showScreen('s-harvest', `種目：${EVENTS.harvest.name}`);
+  setQuit(() => {
+    game?.destroy();
+    game = null;
+    cancelCount?.();
+    held.left = held.right = false;
+    music.hurry(false);
+    clearCutIn();
+    quit();
+  });
 
   $('vScore').textContent = '0';
   $('vCaught').textContent = '0';
@@ -117,6 +126,7 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void): void 
         if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', dur: 950, sound: i });
       },
       async onEnd(s) {
+        setQuit(null);
         if (game === g) game = null;
         setLeg(LEGS.length);
         music.hurry(false);

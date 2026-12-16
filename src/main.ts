@@ -2,7 +2,7 @@ import './styles.css';
 import { injectSprites } from './assets/sprites';
 import { state, type Team } from './state';
 import type { EventId, PlayResult } from './games';
-import { $, initBack, toast } from './ui/common';
+import { $, initBack, quitHtml, toast } from './ui/common';
 import { music, sfx } from './sound';
 import { paintStadium } from './assets/art';
 import { titleHtml, initTitle, showTitle } from './ui/title';
@@ -17,7 +17,7 @@ import { resultHtml, initResult, showResult } from './ui/result';
 injectSprites();
 
 $('app').innerHTML = `
-  <div class="bar"><button class="back" id="back" type="button" aria-label="もどる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="barTitle">きのたけカップ 地区大会</span><button class="snd" id="snd" type="button" aria-label="音（BGM・効果音）"></button></div>
+  <div class="bar"><button class="back" id="back" type="button" aria-label="もどる" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="quit" id="quit" type="button" hidden>やめる</button><span id="barTitle">きのたけカップ 地区大会</span><button class="snd" id="snd" type="button" aria-label="音（BGM・効果音）"></button></div>
   ${titleHtml()}
   ${selectHtml()}
   ${eventsHtml()}
@@ -26,6 +26,7 @@ $('app').innerHTML = `
   ${quizHtml()}
   ${resultHtml()}
   ${cutinHtml()}
+  ${quitHtml}
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 `;
 void paintStadium($('app'), $('tBg'));
@@ -52,7 +53,7 @@ $('snd').addEventListener('click', () => {
 });
 renderSound();
 
-const STARTERS: Record<EventId, (team: Team, finish: (r: PlayResult) => void) => void> = {
+const STARTERS: Record<EventId, (team: Team, finish: (r: PlayResult) => void, quit: () => void) => void> = {
   stack: startStack,
   harvest: startHarvest,
   quiz: startQuiz,
@@ -64,7 +65,7 @@ function play(team: Team, ev: EventId): void {
     toast('今日のプレイは終わり（また明日！）');
     return;
   }
-  STARTERS[ev](team, (r) => showResult(team, r));
+  STARTERS[ev](team, (r) => showResult(team, r), toEvents);
 }
 
 const toSelect = () => showSelect(showTitle);

@@ -1,9 +1,13 @@
 import type { Team } from '../state';
 import { FLAG_NAMES, KIND_LABEL, QUESTIONS, QUIZ, type QTag, type Question } from '../game/quiz-data';
 import { EVENTS, type PlayResult } from '../games';
-import { $, countdown, fmt, isOn, playsText, showScreen } from './common';
-import { cutIn } from './cutin';
+import { $, countdown, fmt, isOn, playsText, setQuit, showScreen } from './common';
+import { clearCutIn, cutIn } from './cutin';
 import { sfx } from '../sound';
+import { ART, POW } from '../assets/art';
+
+/** the standing pictures that appear in the cut-ins, used as-is */
+const STAND: Record<Team, string> = { kino: ART.kino, take: ART.take };
 
 export function quizHtml(): string {
   return `
@@ -21,6 +25,14 @@ export function quizHtml(): string {
       <div class="count" id="qCount" hidden>3</div>
     </div>
     <button class="btn line" id="qHint" type="button"></button>
+    <div class="qseat" id="qSeat">
+      <div class="qchar" id="qChar"><div class="qfig">
+        <span class="pow l">${POW}</span><span class="pow r">${POW}</span>
+        <span class="gloom" aria-hidden="true"><i></i><i></i><i></i></span>
+        <img id="qCharImg" src="" alt="" draggable="false">
+      </div></div>
+      <div class="qdesk"><b id="qDeskName"></b></div>
+    </div>
     <p class="lives" id="qPlays"></p>
   </section>`;
 }
@@ -129,9 +141,19 @@ function renderHint(r: Run): void {
   }
 }
 
+/** The character at the answer seat: 'joy' jumps with the three lines over its head, 'sad' droops. */
+function react(mood: '' | 'joy' | 'sad'): void {
+  const s = $('qSeat');
+  s.classList.remove('joy', 'sad');
+  if (!mood) return;
+  void s.offsetWidth; // restart the animation
+  s.classList.add(mood);
+}
+
 function ask(r: Run): void {
   const a = r.list[r.i];
   r.locked = false;
+  react('');
   $('qNum').textContent = `${r.i + 1}/${r.list.length}`;
   $('qNo').innerHTML = `Q${r.i + 1}<span class="qkind">${KIND_LABEL[a.q.kind]}</span>`;
   $('qText').textContent = a.q.q;
@@ -194,6 +216,7 @@ function answer(choice: number): void {
     const name = b.querySelector('.fname');
     if (name) name.textContent = FLAG_NAMES[a.choices[i]] ?? '';
   });
+  react(ok ? 'joy' : 'sad');
   const fb = $('qFb');
   fb.className = `qfb ${ok ? 'ok' : 'ng'}`;
   fb.innerHTML = `<b>${ok ? `せいかい！ +${gained}` : choice < 0 ? '時間切れ…' : 'ざんねん…'}</b><span>${a.q.note}</span>`;
@@ -208,6 +231,7 @@ function answer(choice: number): void {
 }
 
 async function end(r: Run): Promise<void> {
+  setQuit(null);
   stop(r);
   if (run === r) run = null;
   sfx.end();
@@ -250,10 +274,20 @@ export function initQuiz(): void {
   });
 }
 
-export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
+export function startQuiz(team: Team, finish: (r: PlayResult) => void, quit: () => void): void {
   if (run) stop(run);
   cancelCount?.();
   showScreen('s-quiz', `種目：${EVENTS.quiz.name}`);
+  setQuit(() => {
+    if (run) stop(run);
+    run = null;
+    cancelCount?.();
+    clearCutIn();
+    quit();
+  });
+  $<HTMLImageElement>('qCharImg').src = STAND[team];
+  $('qSeat').className = `qseat ${team === 'kino' ? 'k' : 't'}`;
+  $('qDeskName').textContent = team === 'kino' ? 'きのこ陣営' : 'たけのこ陣営';
   const r: Run = {
     team, list: pick(), i: 0, correct: 0, speed: 0, streak: 0,
     hints: team === 'kino' ? QUIZ.kinoHints : 0,
@@ -272,6 +306,7 @@ export function startQuiz(team: Team, finish: (r: PlayResult) => void): void {
   $('qFb').textContent = '';
   $('qPlays').textContent = playsText();
   renderHint(r);
+  react('');
   void cutIn({ team, title: EVENTS.quiz.name, sub: `${r.list.length}問・1問${QUIZ.secPerQuestion}秒の早押し`, sound: 'fanfare' }).then(() => {
     if (run !== r || !isOn('s-quiz')) return;
     cancelCount = countdown($('qCount'), () => { if (run === r) ask(r); });

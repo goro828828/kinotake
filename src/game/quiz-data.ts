@@ -20,9 +20,10 @@ export interface Question {
 export const QUIZ = {
   perPlay: 5,
   secPerQuestion: 10,
-  perCorrect: 40,
+  /** クイズは他の種目の約2倍の得点（依頼：陣営への貢献を一番大きく） */
+  perCorrect: 80,
   /** speed bonus = remaining seconds × this */
-  speedPerSec: 2,
+  speedPerSec: 4,
   /** takenoko multiplier for the speed bonus */
   takeSpeedMul: 1.5,
   /** kinoko hints per play (remove one wrong choice; only when 2+ wrong choices are left) */

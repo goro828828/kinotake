@@ -14,6 +14,7 @@ export const fmt = (n: number): string => n.toLocaleString('ja-JP');
 export type ScreenId = 's-title' | 's-select' | 's-events' | 's-game' | 's-harvest' | 's-quiz' | 's-result';
 
 let backTo: (() => void) | null = null;
+let quitFn: (() => void) | null = null;
 
 /** Shows one screen. `back` puts a ‹ button in the header that runs it. */
 export function showScreen(id: ScreenId, barText: string, back?: () => void): void {
@@ -21,12 +22,26 @@ export function showScreen(id: ScreenId, barText: string, back?: () => void): vo
   $('barTitle').textContent = barText;
   backTo = back ?? null;
   $('back').hidden = !back;
+  setQuit(null);
   music.screen(id);
 }
 
 export function initBack(): void {
   $('back').addEventListener('click', () => backTo?.());
+  // やめる: every game can be left midway (after a confirm; no points are added)
+  $('quit').addEventListener('click', () => { if (quitFn) $('dlg').hidden = false; });
+  $('dlgNo').addEventListener('click', () => { $('dlg').hidden = true; });
+  $('dlgYes').addEventListener('click', () => { const f = quitFn; $('dlg').hidden = true; f?.(); });
 }
+
+/** Shows the やめる button in the header while a game runs (call after showScreen). */
+export function setQuit(fn: (() => void) | null): void {
+  quitFn = fn;
+  $('quit').hidden = !fn;
+  $('dlg').hidden = true;
+}
+
+export const quitHtml = `<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="dlg-box"><p id="dlgT">ゲームをやめますか？</p><small>ここまでのポイントは、陣営に入りません</small><div class="dlg-acts"><button class="btn line" id="dlgNo" type="button">つづける</button><button class="btn dark" id="dlgYes" type="button">やめる</button></div></div></div>`;
 
 /** Shakes the whole app once (big moments). */
 export function shake(): void {
