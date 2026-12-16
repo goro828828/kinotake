@@ -113,17 +113,17 @@ export function startHarvest(team: Team, finish: (r: PlayResult) => void, quit: 
         $('vTime').classList.toggle('warn', sec <= 10);
         if (sec === 10) {
           music.hurry(true);
-          void cutIn({ team, title: 'ラスト10秒！', size: 'small', dur: 900 });
+          void cutIn({ team, title: 'ラスト10秒！', size: 'small', top: true, dur: 900 });
         }
       },
       onScore(score, caught, combo) {
         $('vScore').textContent = fmt(score);
         $('vCaught').textContent = String(caught);
-        if (combo > 0 && combo % 10 === 0) void cutIn({ team, title: `${combo}連続 収穫！`, sub: 'コンボボーナス', size: 'small', dur: 950, gold: true, sound: combo / 10 });
+        if (combo > 0 && combo % 10 === 0) void cutIn({ team, title: `${combo}連続 収穫！`, sub: 'コンボボーナス', size: 'small', top: true, dur: 950, gold: true, sound: combo / 10 });
       },
       onLeg(i) {
         setLeg(i);
-        if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', dur: 950, sound: i });
+        if (i > 0 && i < LEGS.length) void cutIn({ team, title: 'バトンタッチ！', sub: `${i + 1}走 ${LEGS[i].place}の${LEGS[i].name}`, size: 'small', top: true, dur: 950, sound: i });
       },
       async onEnd(s) {
         setQuit(null);

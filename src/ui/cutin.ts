@@ -21,6 +21,8 @@ export interface CutInOpts {
   title: string;
   sub?: string;
   size?: 'big' | 'small';
+  /** small only: show the strip at the top of the screen (games where the action is at the bottom) */
+  top?: boolean;
   /** ms */
   dur?: number;
   /** gold version of the character and band */
@@ -47,7 +49,7 @@ let timer = 0;
 let settle: (() => void) | null = null;
 
 /** Plays a cut-in; resolves when it is gone (a newer cut-in ends the previous one early). */
-export function cutIn({ team, title, sub = '', size = 'big', dur = 1500, gold = false, sound = 'none' }: CutInOpts): Promise<void> {
+export function cutIn({ team, title, sub = '', size = 'big', top = false, dur = 1500, gold = false, sound = 'none' }: CutInOpts): Promise<void> {
   return new Promise((res) => {
     const c = $('ci');
     if (settle) { clearTimeout(timer); settle(); }
@@ -55,7 +57,7 @@ export function cutIn({ team, title, sub = '', size = 'big', dur = 1500, gold = 
     c.style.setProperty('--dur', `${d}ms`);
     c.className = 'cutin';
     void c.offsetWidth; // restart the animations
-    c.className = `cutin on ${size} ${gold ? 'gold' : team}`;
+    c.className = `cutin on ${size}${top ? ' top' : ''} ${gold ? 'gold' : team}`;
     c.querySelector('.ci-char')!.innerHTML = charImg(team, gold);
     const b = c.querySelector<HTMLElement>('.ci-text b')!;
     b.textContent = title;
